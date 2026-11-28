@@ -58,15 +58,33 @@ std::vector<Track> SessionDAO::getAllTracks()
 
 bool SessionDAO::deleteTrack(int trackId)
 {
+    sqlite3_stmt* countStmt = nullptr;
+    int sessionCount = 0;
+    if(sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM race_sessions WHERE track_id = ?;", -1, &countStmt, nullptr) == SQLITE_OK)
+    {
+        sqlite3_bind_int(countStmt, 1, trackId);
+        if(sqlite3_step(countStmt) == SQLITE_ROW)
+        {
+            sessionCount = sqlite3_column_int(countStmt, 0);
+        }
+    }
+    sqlite3_finalize(countStmt);
+
+    if(sessionCount > 0)
+    {
+        Logger::getInstance().log(ERROR, "SESSION: Cannot delete track with existing sessions — delete sessions first");
+        return false;
+    }
+
     const char* sql = "DELETE FROM tracks WHERE track_id = ?;";
-    sqlite3_stmt* stmt;
+    sqlite3_stmt* stmt = nullptr;
     bool result = false;
 
-    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK) 
+    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK)
     {
         sqlite3_bind_int(stmt, 1, trackId);
 
-        if(sqlite3_step(stmt) == SQLITE_DONE) 
+        if(sqlite3_step(stmt) == SQLITE_DONE)
         {
             if(sqlite3_changes(db) > 0)
             {
@@ -74,10 +92,14 @@ bool SessionDAO::deleteTrack(int trackId)
                 Logger::getInstance().log(INFO, "SESSION: Track deleted");
             }
         }
+        else
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+        }
     }
     else
-    { 
-        Logger::getInstance().log(ERROR, sqlite3_errmsg(db)); 
+    {
+        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
     }
     sqlite3_finalize(stmt);
     return result;
@@ -107,6 +129,37 @@ int SessionDAO::startSession(int trackId, const std::string& sessionType, const 
     }
     sqlite3_finalize(stmt);
     return newId;
+}
+
+bool SessionDAO::deleteSession(int sessionId)
+{
+    const char* sql = "DELETE FROM race_sessions WHERE session_id = ?;";
+    sqlite3_stmt* stmt;
+    bool result = false;
+
+    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK)
+    {
+        sqlite3_bind_int(stmt, 1, sessionId);
+
+        if(sqlite3_step(stmt) == SQLITE_DONE)
+        {
+            if(sqlite3_changes(db) > 0)
+            {
+                result = true;
+                Logger::getInstance().log(INFO, "SESSION: Session deleted");
+            }
+        }
+        else
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+        }
+    }
+    else
+    {
+        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+    }
+    sqlite3_finalize(stmt);
+    return result;
 }
 
 std::vector<RaceSession> SessionDAO::getAllSessions()

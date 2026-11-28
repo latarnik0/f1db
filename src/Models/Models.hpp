@@ -43,7 +43,6 @@ struct Vehicle
 {
     int id;
     std::string chassisCode;
-    int driverId;
 };
 
 struct Part
@@ -98,6 +97,7 @@ struct InstalledPart
     std::string category;
     std::string installedAt;
     double wearPercent;
+    std::string serial;
 };
 
 // ==========================================
@@ -177,6 +177,7 @@ struct SensorStatistics
 
 struct TrackPerformanceRow
 {
+    int runId;
     std::string lastName;
     std::string trackName;
     double lapTime;
@@ -192,7 +193,8 @@ struct CriticalWearPart
 
 struct SensorWindowStatistics
 {
-    double topSpeed;
-    double apexSpeed;
+    double maxValue;
+    double minValue;
+    double avgValue;
     bool hasData;
 };

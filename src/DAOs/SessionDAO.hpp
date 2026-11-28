@@ -17,6 +17,7 @@ public:
     std::vector<Track> getAllTracks();
     bool deleteTrack(int trackId);
     int startSession(int trackId, const std::string& sessionType, const std::string& weather);
+    bool deleteSession(int sessionId);
     std::vector<RaceSession> getAllSessions();
     SessionDetails getSessionDetails(int sessionId);
 };

@@ -1,23 +1,15 @@
-#include "DatabaseManager/DatabaseManager.hpp"
 #include "QueryHandler/QueryHandler.hpp"
 #include "Mocks/MockReadings.hpp"
-#include <iostream>
-#include <vector>
-#include <sqlite3.h>
 
-QueryHandler::QueryHandler(sqlite3* db_connection) : 
+QueryHandler::QueryHandler(sqlite3* db_connection) :
     inventory(db_connection),
     personnel(db_connection),
     session(db_connection),
     telemetry(db_connection),
     vehicle(db_connection) {}
 
-QueryHandler::~QueryHandler(){}
+QueryHandler::~QueryHandler() {}
 
-
-// =====================================================================
-//                             InventoryDAO
-// =====================================================================
 int QueryHandler::addPart(const std::string& name, const std::string& category, int stockQuantity, double wearPercent)
 {
     return inventory.addPart(name, category, stockQuantity, wearPercent);
@@ -26,6 +18,11 @@ int QueryHandler::addPart(const std::string& name, const std::string& category, 
 bool QueryHandler::updatePartWear(int partId, double wearPercent)
 {
     return inventory.updatePartWear(partId, wearPercent);
+}
+
+bool QueryHandler::updatePart(int partId, const std::string& name, const std::string& category, int stockQuantity, double wearPercent)
+{
+    return inventory.updatePart(partId, name, category, stockQuantity, wearPercent);
 }
 
 bool QueryHandler::deletePart(const int& partId)
@@ -58,11 +55,6 @@ std::vector<CriticalWearPart> QueryHandler::queryInstalledPartsWear(double minWe
     return inventory.queryInstalledPartsWear(minWear, category);
 }
 
-
-// =====================================================================
-//                             PersonnelDAO
-// =====================================================================
-// Drivers
 int QueryHandler::addDriver(const std::string& firstName, const std::string& lastName, const int& experienceLvl)
 {
     return personnel.addDriver(firstName, lastName, experienceLvl);
@@ -98,10 +90,9 @@ std::vector<Driver> QueryHandler::getDriverByExpLvl(const int& experienceLvl)
     return personnel.getDriverByExpLvl(experienceLvl);
 }
 
-// Engineers
-int QueryHandler::addEngineer(const std::string& firstName, const std::string& lastName, const std::string& divsion)
+int QueryHandler::addEngineer(const std::string& firstName, const std::string& lastName, const std::string& division)
 {
-    return personnel.addEngineer(firstName, lastName, divsion);
+    return personnel.addEngineer(firstName, lastName, division);
 }
 
 bool QueryHandler::deleteEngineer(const int& engineerId)
@@ -129,13 +120,14 @@ std::vector<Engineer> QueryHandler::getEngineerByDivision(const std::string& div
     return personnel.getEngineerByDivision(division);
 }
 
-
-// =====================================================================
-//                             TelemetryDAO
-// =====================================================================
 int QueryHandler::addSensor(const std::string& name, const std::string& unit)
 {
     return telemetry.addSensor(name, unit);
+}
+
+bool QueryHandler::deleteSensor(int sensorId)
+{
+    return telemetry.deleteSensor(sensorId);
 }
 
 std::vector<Sensor> QueryHandler::getAllSensors()
@@ -143,14 +135,29 @@ std::vector<Sensor> QueryHandler::getAllSensors()
     return telemetry.getAllSensors();
 }
 
+int QueryHandler::findSensorIdByName(const std::string& name)
+{
+    return telemetry.findSensorIdByName(name);
+}
+
 std::vector<TelemetryRun> QueryHandler::getAllRuns()
 {
     return telemetry.getAllRuns();
 }
 
-int QueryHandler::startTelemetryRun(int sessionId, int vehicleId)
+std::vector<TelemetryRun> QueryHandler::getRunsBySession(int sessionId)
 {
-    return telemetry.startTelemetryRun(sessionId, vehicleId);
+    return telemetry.getRunsBySession(sessionId);
+}
+
+bool QueryHandler::deleteRun(int runId)
+{
+    return telemetry.deleteRun(runId);
+}
+
+int QueryHandler::startTelemetryRun(int sessionId, int vehicleId, int driverId)
+{
+    return telemetry.startTelemetryRun(sessionId, vehicleId, driverId);
 }
 
 bool QueryHandler::setRunSectors(int runId, double sector1S, double sector2S, double sector3S, double lapTimeS)
@@ -163,17 +170,26 @@ bool QueryHandler::assignEngineerToRun(int runId, int engineerId)
     return telemetry.assignEngineerToRun(runId, engineerId);
 }
 
+bool QueryHandler::unassignEngineerFromRun(int runId, int engineerId)
+{
+    return telemetry.unassignEngineerFromRun(runId, engineerId);
+}
+
 void QueryHandler::clearReadingsForRun(int runId)
 {
     telemetry.clearReadingsForRun(runId);
 }
 
-void QueryHandler::insertMockReadings(std::vector<std::vector<MockSensorReading>>& sensorData)
+bool QueryHandler::insertMockReadings(std::vector<std::vector<MockSensorReading>>& sensorData)
 {
-    telemetry.insertBatch(sensorData);
+    return telemetry.insertBatch(sensorData);
 }
 
-// analytical data
+bool QueryHandler::insertReadings(const std::vector<SensorReading>& readings)
+{
+    return telemetry.insertReadings(readings);
+}
+
 RunDetails QueryHandler::getRunDetails(int runId)
 {
     return telemetry.getRunDetails(runId);
@@ -204,14 +220,10 @@ SensorWindowStatistics QueryHandler::getSensorWindowStats(int runId, const std::
     return telemetry.getSensorWindowStats(runId, sensorName, t0, t1);
 }
 
-
-// =====================================================================
-//                             SessionDAO
-// =====================================================================
 int QueryHandler::addTrack(const std::string& name, const std::string& location)
 {
     return session.addTrack(name, location);
-}    
+}
 
 bool QueryHandler::deleteTrack(int trackId)
 {
@@ -228,6 +240,11 @@ int QueryHandler::startSession(int trackId, const std::string& sessionType, cons
     return session.startSession(trackId, sessionType, weather);
 }
 
+bool QueryHandler::deleteSession(int sessionId)
+{
+    return session.deleteSession(sessionId);
+}
+
 std::vector<RaceSession> QueryHandler::getAllSessions()
 {
     return session.getAllSessions();
@@ -238,13 +255,9 @@ SessionDetails QueryHandler::getSessionDetails(int sessionId)
     return session.getSessionDetails(sessionId);
 }
 
-
-// =====================================================================
-//                             VehicleDAO
-// =====================================================================
-int QueryHandler::addVehicle(const std::string& chassisCode, int driverId)
+int QueryHandler::addVehicle(const std::string& chassisCode)
 {
-    return vehicle.addVehicle(chassisCode, driverId);
+    return vehicle.addVehicle(chassisCode);
 }
 
 bool QueryHandler::deleteVehicle(int vehicleId)
@@ -280,6 +293,11 @@ bool QueryHandler::installPartOnVehicle(int vehicleId, int partId)
 bool QueryHandler::removePartFromVehicle(int vehicleId, int partId)
 {
     return vehicle.removePartFromVehicle(vehicleId, partId);
+}
+
+bool QueryHandler::updateInstalledPartWear(int vehicleId, int partId, double wearPercent)
+{
+    return vehicle.updateInstalledPartWear(vehicleId, partId, wearPercent);
 }
 
 std::vector<InstalledPart> QueryHandler::getVehicleWithInstalledParts(int vehicleId)

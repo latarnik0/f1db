@@ -1,4 +1,5 @@
 #include "VehicleController.hpp"
+#include "QObjectControllers/NameLookup.hpp"
 #include <QVariantMap>
 
 VehicleController::VehicleController(QueryHandler& queryHandler, QObject* parent)
@@ -43,10 +44,9 @@ void VehicleController::refresh()
     setVehicles(m_queryHandler.getAllVehicles());
     setSelectedSetup({});
     setInstalledParts({});
-    setStatusMessage(QStringLiteral("Loaded %1 vehicles").arg(m_vehicles.size()));
 }
 
-bool VehicleController::addVehicle(const QString& chassisCode, int driverId)
+bool VehicleController::addVehicle(const QString& chassisCode)
 {
     if(chassisCode.trimmed().isEmpty())
     {
@@ -54,13 +54,7 @@ bool VehicleController::addVehicle(const QString& chassisCode, int driverId)
         return false;
     }
 
-    if(driverId <= 0)
-    {
-        setStatusMessage(QStringLiteral("Driver id must be > 0"));
-        return false;
-    }
-
-    const int newId = m_queryHandler.addVehicle(chassisCode.trimmed().toStdString(), driverId);
+    const int newId = m_queryHandler.addVehicle(chassisCode.trimmed().toStdString());
 
     if(newId < 0)
     {
@@ -68,19 +62,21 @@ bool VehicleController::addVehicle(const QString& chassisCode, int driverId)
         return false;
     }
     refresh();
-    setStatusMessage(QStringLiteral("Added vehicle #%1").arg(newId));
+    setStatusMessage(QStringLiteral("Added car %1").arg(chassisCode.trimmed()));
     return true;
 }
 
 bool VehicleController::removeVehicle(int vehicleId)
 {
+    const QString chassis = nameOr(nameForId(m_vehicles, vehicleId, QStringLiteral("chassisCode")),
+                                   QStringLiteral("that car"));
     if(!m_queryHandler.deleteVehicle(vehicleId))
     {
-        setStatusMessage(QStringLiteral("Failed to delete vehicle #%1").arg(vehicleId));
+        setStatusMessage(QStringLiteral("Cannot delete %1 — delete its runs first").arg(chassis));
         return false;
     }
     refresh();
-    setStatusMessage(QStringLiteral("Deleted vehicle #%1").arg(vehicleId));
+    setStatusMessage(QStringLiteral("Deleted %1").arg(chassis));
     return true;
 }
 
@@ -88,7 +84,7 @@ bool VehicleController::setRunSetup(int runId, double frontWingAngle, double rea
 {
     if(runId <= 0)
     {
-        setStatusMessage(QStringLiteral("Run id must be > 0"));
+        setStatusMessage(QStringLiteral("Select a run first. Setup is stored on the run, not on the car."));
         return false;
     }
 
@@ -99,12 +95,12 @@ bool VehicleController::setRunSetup(int runId, double frontWingAngle, double rea
             brakeBias,
             suspensionStiffness))
     {
-        setStatusMessage(QStringLiteral("Failed to set setup for run #%1").arg(runId));
+        setStatusMessage(QStringLiteral("Could not save setup for this run"));
         return false;
     }
 
     loadSetup(runId);
-    setStatusMessage(QStringLiteral("Updated setup for run #%1").arg(runId));
+    setStatusMessage(QStringLiteral("Saved setup for this run"));
     return true;
 }
 
@@ -115,7 +111,7 @@ void VehicleController::loadSetup(int runId)
     if(setup.id <= 0 || setup.runId <= 0)
     {
         setSelectedSetup({});
-        setStatusMessage(QStringLiteral("Failed to load setup for run #%1").arg(runId));
+        setStatusMessage(QStringLiteral("No setup saved on this run yet"));
         return;
     }
 
@@ -127,7 +123,7 @@ void VehicleController::loadSetup(int runId)
         {QStringLiteral("brakeBias"), setup.brakeBias},
         {QStringLiteral("suspensionStiffness"), setup.suspensionStiffness},
     });
-    setStatusMessage(QStringLiteral("Loaded setup for run #%1").arg(setup.runId));
+    setStatusMessage(QString());
 }
 
 void VehicleController::compareSetups(int runIdA, int runIdB)
@@ -154,17 +150,15 @@ void VehicleController::compareSetups(int runIdA, int runIdB)
         setSetupComparison({});
         if(!comparison.validA && !comparison.validB)
         {
-            setStatusMessage(QStringLiteral("No setup for runs #%1 and #%2")
-                                 .arg(runIdA)
-                                 .arg(runIdB));
+        setStatusMessage(QStringLiteral("Neither run has a saved setup"));
         }
         else if(!comparison.validA)
         {
-            setStatusMessage(QStringLiteral("No setup for run #%1").arg(runIdA));
+            setStatusMessage(QStringLiteral("The first run has no saved setup"));
         }
         else
         {
-            setStatusMessage(QStringLiteral("No setup for run #%1").arg(runIdB));
+            setStatusMessage(QStringLiteral("The second run has no saved setup"));
         }
         return;
     }
@@ -184,63 +178,83 @@ void VehicleController::compareSetups(int runIdA, int runIdB)
         row(QStringLiteral("Brake bias %"), comparison.brakeBias),
         row(QStringLiteral("Suspension"), comparison.suspensionStiffness),
     });
-    setStatusMessage(QStringLiteral("Compared setups for runs #%1 and #%2")
-                         .arg(runIdA)
-                         .arg(runIdB));
+    setStatusMessage(QStringLiteral("Compared front wing, rear wing, brake bias and suspension"));
 }
 
 bool VehicleController::installPart(int vehicleId, int partId)
 {
+    const Part part = m_queryHandler.getPartById(partId);
+    const QString partName = nameOr(QString::fromStdString(part.name), QStringLiteral("that part"));
+    const QString chassis = nameOr(nameForId(m_vehicles, vehicleId, QStringLiteral("chassisCode")),
+                                   QStringLiteral("that car"));
+
     if(vehicleId <= 0 || partId <= 0)
     {
-        setStatusMessage(QStringLiteral("Vehicle and part ids must be > 0"));
+        setStatusMessage(QStringLiteral("Select a car and a part"));
         return false;
     }
 
     if(!m_queryHandler.installPartOnVehicle(vehicleId, partId))
     {
-        setStatusMessage(QStringLiteral("Failed to install part #%1 on vehicle #%2")
-                             .arg(partId)
-                             .arg(vehicleId));
+        setStatusMessage(QStringLiteral("Could not install %1 on %2. Check stock, or whether it is already on the car.")
+                             .arg(partName, chassis));
         return false;
     }
 
     loadInstalledParts(vehicleId);
-    setStatusMessage(QStringLiteral("Installed part #%1 on vehicle #%2")
-                         .arg(partId)
-                         .arg(vehicleId));
+    setStatusMessage(QStringLiteral("Installed %1 on %2. Stock decreased by 1.").arg(partName, chassis));
     return true;
 }
 
 bool VehicleController::removePart(int vehicleId, int partId)
 {
+    const QString partName = nameOr(nameForId(m_installedParts, partId, QStringLiteral("name"), QStringLiteral("partId")),
+                                    QStringLiteral("that part"));
+    const QString chassis = nameOr(nameForId(m_vehicles, vehicleId, QStringLiteral("chassisCode")),
+                                   QStringLiteral("that car"));
+
     if(vehicleId <= 0 || partId <= 0)
     {
-        setStatusMessage(QStringLiteral("Vehicle and part ids must be > 0"));
+        setStatusMessage(QStringLiteral("Select a car and a part"));
         return false;
     }
 
     if(!m_queryHandler.removePartFromVehicle(vehicleId, partId))
     {
-        setStatusMessage(QStringLiteral("Failed to remove part #%1 from vehicle #%2")
-                             .arg(partId)
-                             .arg(vehicleId));
+        setStatusMessage(QStringLiteral("Could not remove %1 from %2").arg(partName, chassis));
         return false;
     }
 
     loadInstalledParts(vehicleId);
-    setStatusMessage(QStringLiteral("Removed part #%1 from vehicle #%2")
-                         .arg(partId)
-                         .arg(vehicleId));
+    setStatusMessage(QStringLiteral("Removed %1 from %2. Stock increased by 1.").arg(partName, chassis));
+    return true;
+}
+
+bool VehicleController::updateInstalledPartWear(int vehicleId, int partId, double wearPercent)
+{
+    if(vehicleId <= 0 || partId <= 0)
+    {
+        setStatusMessage(QStringLiteral("Select a car and a part"));
+        return false;
+    }
+    if(wearPercent < 0.0 || wearPercent > 100.0)
+    {
+        setStatusMessage(QStringLiteral("Wear must be 0..100"));
+        return false;
+    }
+    if(!m_queryHandler.updateInstalledPartWear(vehicleId, partId, wearPercent))
+    {
+        setStatusMessage(QStringLiteral("Failed to update installed wear"));
+        return false;
+    }
+    loadInstalledParts(vehicleId);
+    setStatusMessage(QStringLiteral("Updated wear on the installed part"));
     return true;
 }
 
 void VehicleController::loadInstalledParts(int vehicleId)
 {
     setInstalledParts(m_queryHandler.getVehicleWithInstalledParts(vehicleId));
-    setStatusMessage(QStringLiteral("Loaded %1 installed parts for vehicle #%2")
-                         .arg(m_installedParts.size())
-                         .arg(vehicleId));
 }
 
 void VehicleController::setStatusMessage(const QString& message)
@@ -263,7 +277,6 @@ void VehicleController::setVehicles(const std::vector<Vehicle>& vehicles)
         m_vehicles.append(QVariantMap{
             {QStringLiteral("id"), vehicle.id},
             {QStringLiteral("chassisCode"), QString::fromStdString(vehicle.chassisCode)},
-            {QStringLiteral("driverId"), vehicle.driverId},
         });
     }
     emit vehiclesChanged();
@@ -292,6 +305,7 @@ void VehicleController::setInstalledParts(const std::vector<InstalledPart>& part
             {QStringLiteral("category"), QString::fromStdString(part.category)},
             {QStringLiteral("installedAt"), QString::fromStdString(part.installedAt)},
             {QStringLiteral("wearPercent"), part.wearPercent},
+            {QStringLiteral("serial"), QString::fromStdString(part.serial)},
         });
     }
     emit installedPartsChanged();

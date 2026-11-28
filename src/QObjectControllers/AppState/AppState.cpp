@@ -1,4 +1,5 @@
 #include "AppState.hpp"
+#include <QSettings>
 
 AppState::AppState(QObject* parent)
     : QObject(parent)
@@ -13,6 +14,24 @@ bool AppState::dbConnected() const
 QString AppState::dbPath() const
 {
     return m_dbPath;
+}
+
+QString AppState::logPath() const
+{
+    return m_logPath;
+}
+
+QString AppState::preferredDbPathHint() const
+{
+    return m_preferredDbPathHint;
+}
+
+void AppState::setPreferredDbPath(const QString& path)
+{
+    QSettings settings;
+    settings.setValue(QStringLiteral("dbPath"), path);
+    m_preferredDbPathHint = QStringLiteral("Will use on next launch: %1").arg(path);
+    emit preferredDbPathHintChanged();
 }
 
 int AppState::selectedDriverId() const
@@ -80,6 +99,16 @@ void AppState::setDbPath(const QString& path)
     emit dbPathChanged();
 }
 
+void AppState::setLogPath(const QString& path)
+{
+    if(m_logPath == path)
+    {
+        return;
+    }
+    m_logPath = path;
+    emit logPathChanged();
+}
+
 void AppState::setSelectedDriverId(int id)
 {
     if(m_selectedDriverId == id)
@@ -87,6 +116,7 @@ void AppState::setSelectedDriverId(int id)
         return;
     }
     m_selectedDriverId = id;
+    emit selectedDriverIdChanged();
     emit selectionChanged();
 }
 
@@ -97,6 +127,7 @@ void AppState::setSelectedTrackId(int id)
         return;
     }
     m_selectedTrackId = id;
+    emit selectedTrackIdChanged();
     emit selectionChanged();
 }
 
@@ -107,6 +138,7 @@ void AppState::setSelectedSessionId(int id)
         return;
     }
     m_selectedSessionId = id;
+    emit selectedSessionIdChanged();
     emit selectionChanged();
 }
 
@@ -117,6 +149,7 @@ void AppState::setSelectedVehicleId(int id)
         return;
     }
     m_selectedVehicleId = id;
+    emit selectedVehicleIdChanged();
     emit selectionChanged();
 }
 
@@ -127,6 +160,7 @@ void AppState::setSelectedRunId(int id)
         return;
     }
     m_selectedRunId = id;
+    emit selectedRunIdChanged();
     emit selectionChanged();
 }
 

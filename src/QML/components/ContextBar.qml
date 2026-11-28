@@ -13,6 +13,20 @@ Rectangle {
     property var sessionChoices: []
     property var runChoices: []
 
+    readonly property string runAttribute: {
+        if (appState.selectedRunId <= 0)
+            return ""
+        var text = ""
+        if (appState.driverLabel && appState.driverLabel !== "—")
+            text = appState.driverLabel
+        if (appState.vehicleLabel && appState.vehicleLabel !== "—")
+            text = text.length > 0 ? text + "  /  " + appState.vehicleLabel : appState.vehicleLabel
+        var details = telemetryController.selectedRunDetails
+        if (details && details.runId)
+            text += "  ·  lap " + Number(details.lapTimeS).toFixed(3) + " s"
+        return text
+    }
+
     function indexOfId(list, id) {
         if (!list || id <= 0)
             return -1
@@ -64,8 +78,6 @@ Rectangle {
         runChoices = runsForSession()
         trackBox.currentIndex = indexOfId(sessionController.tracks, appState.selectedTrackId)
         sessionBox.currentIndex = indexOfId(sessionChoices, appState.selectedSessionId)
-        driverBox.currentIndex = indexOfId(personnelController.drivers, appState.selectedDriverId)
-        vehicleBox.currentIndex = indexOfId(vehicleController.vehicles, appState.selectedVehicleId)
         runBox.currentIndex = indexOfId(runChoices, appState.selectedRunId)
         applying = false
     }
@@ -107,7 +119,6 @@ Rectangle {
         appState.selectedDriverId = id
         appState.driverLabel = driver ? (driver.firstName + " " + driver.lastName) : "—"
         applying = false
-        syncCombos()
     }
 
     function pickVehicle(id) {
@@ -116,7 +127,6 @@ Rectangle {
         appState.selectedVehicleId = id
         appState.vehicleLabel = vehicle ? vehicle.chassisCode : "—"
         applying = false
-        syncCombos()
         if (id > 0)
             vehicleController.loadInstalledParts(id)
         if (appState.selectedRunId > 0)
@@ -124,6 +134,13 @@ Rectangle {
     }
 
     function pickRun(id) {
+        if (id <= 0) {
+            applying = true
+            appState.selectedRunId = 0
+            applying = false
+            syncCombos()
+            return
+        }
         var run = findById(telemetryController.runs, id)
         if (!run)
             return
@@ -166,10 +183,12 @@ Rectangle {
             onActivated: if (!root.applying) root.pickTrack(currentValue || 0)
         }
 
+        Label { text: "›"; color: Theme.textMuted; font.pixelSize: 16 }
+
         Label { text: "Session"; color: Theme.textMuted; font.pixelSize: 11 }
         Select {
             id: sessionBox
-            Layout.preferredWidth: 210
+            Layout.preferredWidth: 220
             model: root.sessionChoices
             valueRole: "id"
             textRole: "sessionDate"
@@ -181,39 +200,27 @@ Rectangle {
             onActivated: if (!root.applying) root.pickSession(currentValue || 0)
         }
 
-        Label { text: "Driver"; color: Theme.textMuted; font.pixelSize: 11 }
-        Select {
-            id: driverBox
-            Layout.preferredWidth: 160
-            model: personnelController.drivers
-            valueRole: "id"
-            textRole: "lastName"
-            displayText: {
-                var driver = root.findById(personnelController.drivers, currentValue)
-                return driver ? driver.firstName + " " + driver.lastName : "—"
-            }
-            onActivated: if (!root.applying) root.pickDriver(currentValue || 0)
-        }
-
-        Label { text: "Vehicle"; color: Theme.textMuted; font.pixelSize: 11 }
-        Select {
-            id: vehicleBox
-            Layout.preferredWidth: 130
-            model: vehicleController.vehicles
-            textRole: "chassisCode"
-            valueRole: "id"
-            onActivated: if (!root.applying) root.pickVehicle(currentValue || 0)
-        }
+        Label { text: "›"; color: Theme.textMuted; font.pixelSize: 16 }
 
         Label { text: "Run"; color: Theme.textMuted; font.pixelSize: 11 }
         Select {
             id: runBox
-            Layout.fillWidth: true
-            Layout.minimumWidth: 180
+            Layout.preferredWidth: 280
+            Layout.minimumWidth: 160
             model: root.runChoices
             textRole: "label"
             valueRole: "id"
             onActivated: if (!root.applying) root.pickRun(currentValue || 0)
+        }
+
+        Label {
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            font.pixelSize: 12
+            color: appState.selectedRunId > 0 ? Theme.text : Theme.textMuted
+            text: appState.selectedRunId > 0
+                  ? root.runAttribute
+                  : "Driver and car are chosen when you start a run"
         }
     }
 
@@ -228,14 +235,6 @@ Rectangle {
         target: sessionController
         function onTracksChanged() { root.syncCombos() }
         function onSessionsChanged() { root.syncCombos() }
-    }
-    Connections {
-        target: personnelController
-        function onDriversChanged() { root.syncCombos() }
-    }
-    Connections {
-        target: vehicleController
-        function onVehiclesChanged() { root.syncCombos() }
     }
     Connections {
         target: telemetryController

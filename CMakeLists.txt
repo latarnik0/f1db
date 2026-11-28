@@ -12,21 +12,21 @@ find_package(Qt6 REQUIRED COMPONENTS Quick Charts Widgets)
 
 qt_standard_project_setup(REQUIRES 6.5)
 
-qt_add_executable(f1db
-    src/main.cpp
-
+set(F1DB_CORE_SOURCES
     src/Logger/Logger.cpp
     src/DatabaseManager/DatabaseManager.cpp
     src/QueryHandler/QueryHandler.cpp
-
     src/DAOs/InventoryDAO.cpp
     src/DAOs/PersonnelDAO.cpp
     src/DAOs/VehicleDAO.cpp
     src/DAOs/SessionDAO.cpp
     src/DAOs/TelemetryDAO.cpp
-
     src/Mocks/MockReadings.cpp
+)
 
+qt_add_executable(f1db
+    src/main.cpp
+    ${F1DB_CORE_SOURCES}
     src/QObjectControllers/AppState/AppState.cpp
     src/QObjectControllers/InventoryController/InventoryController.cpp
     src/QObjectControllers/PersonnelController/PersonnelController.cpp
@@ -54,6 +54,9 @@ qt_add_qml_module(f1db
         src/QML/components/Field.qml
         src/QML/components/AccentButton.qml
         src/QML/components/Select.qml
+        src/QML/components/ConfirmDialog.qml
+        src/QML/components/EmptyState.qml
+        src/QML/components/PageHeader.qml
         src/QML/pages/DashboardPage.qml
         src/QML/pages/ChartsPage.qml
         src/QML/pages/TelemetryRunsPage.qml
@@ -62,6 +65,7 @@ qt_add_qml_module(f1db
         src/QML/pages/PartsInventoryPage.qml
         src/QML/pages/RaceSessionsPage.qml
         src/QML/pages/PersonnelPage.qml
+        src/QML/pages/AnalyticsPage.qml
         src/QML/pages/SettingsPage.qml
 )
 
@@ -82,3 +86,23 @@ target_link_libraries(f1db PRIVATE
     Qt6::Widgets
     sqlite3
 )
+
+add_executable(f1db_dao_smoke_test
+    src/tests/dao_smoke_test.cpp
+    ${F1DB_CORE_SOURCES}
+)
+
+target_include_directories(f1db_dao_smoke_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/DatabaseManager
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Mocks
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/DAOs
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/QueryHandler
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Logger
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Models
+)
+
+target_link_libraries(f1db_dao_smoke_test PRIVATE sqlite3)
+
+enable_testing()
+add_test(NAME dao_smoke_test COMMAND f1db_dao_smoke_test)

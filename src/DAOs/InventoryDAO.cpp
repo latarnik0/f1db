@@ -76,10 +76,68 @@ bool InventoryDAO::updatePartWear(int partId, double wearPercent)
     return result;
 }
 
+bool InventoryDAO::updatePart(int partId, const std::string& name, const std::string& category, int stockQuantity, double wearPercent)
+{
+    if(wearPercent < 0.0 || wearPercent > 100.0)
+    {
+        Logger::getInstance().log(ERROR, "INVENTORY: wear_percent must be 0..100");
+        return false;
+    }
+    if(stockQuantity < 0)
+    {
+        Logger::getInstance().log(ERROR, "INVENTORY: stock_quantity must be >= 0");
+        return false;
+    }
+
+    const char* sql =
+        "UPDATE parts_inventory SET name = ?, category = ?, stock_quantity = ?, wear_percentage = ? "
+        "WHERE part_id = ?;";
+    sqlite3_stmt* stmt = nullptr;
+    bool result = false;
+
+    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK)
+    {
+        sqlite3_bind_text(stmt, 1, name.c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(stmt, 2, category.c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_int(stmt, 3, stockQuantity);
+        sqlite3_bind_double(stmt, 4, wearPercent);
+        sqlite3_bind_int(stmt, 5, partId);
+        if(sqlite3_step(stmt) == SQLITE_DONE && sqlite3_changes(db) > 0)
+        {
+            result = true;
+            Logger::getInstance().log(INFO, "INVENTORY: Part updated");
+        }
+    }
+    else
+    {
+        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+    }
+    sqlite3_finalize(stmt);
+    return result;
+}
+
 bool InventoryDAO::deletePart(const int& partId)
 {
+    sqlite3_stmt* countStmt = nullptr;
+    int installCount = 0;
+    if(sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM vehicle_parts WHERE part_id = ?;", -1, &countStmt, nullptr) == SQLITE_OK)
+    {
+        sqlite3_bind_int(countStmt, 1, partId);
+        if(sqlite3_step(countStmt) == SQLITE_ROW)
+        {
+            installCount = sqlite3_column_int(countStmt, 0);
+        }
+    }
+    sqlite3_finalize(countStmt);
+
+    if(installCount > 0)
+    {
+        Logger::getInstance().log(ERROR, "INVENTORY: Cannot delete part while installed on a vehicle");
+        return false;
+    }
+
     const char* sql = "DELETE FROM parts_inventory WHERE part_id = ?;";
-    sqlite3_stmt* stmt;
+    sqlite3_stmt* stmt = nullptr;
     bool result = false;
 
     if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK)
@@ -92,6 +150,10 @@ bool InventoryDAO::deletePart(const int& partId)
                 result = true;
                 Logger::getInstance().log(INFO, "INVENTORY: Entry deleted");
             }
+        }
+        else
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
         }
     }
     else
@@ -217,12 +279,12 @@ std::vector<Part> InventoryDAO::getAllParts()
 std::vector<CriticalWearPart> InventoryDAO::queryInstalledPartsWear(double minWear, const std::string& category)
 {
     const char* sql =
-        "SELECT pi.name, pi.wear_percentage, v.chassis_code "
+        "SELECT pi.name, vp.wear_percentage, v.chassis_code "
         "FROM parts_inventory pi "
         "JOIN vehicle_parts vp ON pi.part_id = vp.part_id "
         "JOIN vehicles v ON vp.vehicle_id = v.vehicle_id "
-        "WHERE pi.wear_percentage > ? AND pi.category = ? "
-        "ORDER BY pi.wear_percentage DESC;";
+        "WHERE vp.wear_percentage > ? AND pi.category = ? "
+        "ORDER BY vp.wear_percentage DESC;";
 
     sqlite3_stmt* stmt;
     std::vector<CriticalWearPart> rows;

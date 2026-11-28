@@ -1,4 +1,5 @@
 #include "PersonnelController.hpp"
+#include "QObjectControllers/NameLookup.hpp"
 #include <QVariantMap>
 
 PersonnelController::PersonnelController(QueryHandler& queryHandler, QObject* parent)
@@ -27,9 +28,6 @@ void PersonnelController::refresh()
 {
     setDrivers(m_queryHandler.getAllDrivers());
     setEngineers(m_queryHandler.getAllEngineers());
-    setStatusMessage(QStringLiteral("Loaded %1 drivers, %2 engineers")
-                         .arg(m_drivers.size())
-                         .arg(m_engineers.size()));
 }
 
 bool PersonnelController::addDriver(const QString& firstName, const QString& lastName, int experienceLvl)
@@ -40,9 +38,9 @@ bool PersonnelController::addDriver(const QString& firstName, const QString& las
         return false;
     }
 
-    if(experienceLvl < 0)
+    if(experienceLvl < 1 || experienceLvl > 5)
     {
-        setStatusMessage(QStringLiteral("Experience level must be >= 0"));
+        setStatusMessage(QStringLiteral("Experience must be from 1 to 5. 5 is the most experienced."));
         return false;
     }
 
@@ -57,37 +55,44 @@ bool PersonnelController::addDriver(const QString& firstName, const QString& las
         return false;
     }
     refresh();
-    setStatusMessage(QStringLiteral("Added driver #%1").arg(newId));
+    setStatusMessage(QStringLiteral("Added driver %1 %2").arg(firstName.trimmed(), lastName.trimmed()));
     return true;
 }
 
 bool PersonnelController::removeDriver(int driverId)
 {
+    const QString driverName = nameOr(
+        nameForId(m_drivers, driverId, QStringLiteral("firstName"))
+            + QStringLiteral(" ")
+            + nameForId(m_drivers, driverId, QStringLiteral("lastName")),
+        QStringLiteral("that driver"));
     if(!m_queryHandler.deleteDriver(driverId))
     {
-        setStatusMessage(QStringLiteral("Failed to delete driver #%1").arg(driverId));
+        setStatusMessage(QStringLiteral("Cannot delete %1 — delete their runs first").arg(driverName));
         return false;
     }
     refresh();
-    setStatusMessage(QStringLiteral("Deleted driver #%1").arg(driverId));
+    setStatusMessage(QStringLiteral("Deleted %1").arg(driverName));
     return true;
 }
 
 bool PersonnelController::updateDriverExperience(int driverId, int newLvl)
 {
-    if(newLvl < 0)
+    const QString driverName = nameOr(nameForId(m_drivers, driverId, QStringLiteral("lastName")),
+                                      QStringLiteral("that driver"));
+    if(newLvl < 1 || newLvl > 5)
     {
-        setStatusMessage(QStringLiteral("Experience level must be >= 0"));
+        setStatusMessage(QStringLiteral("Experience must be from 1 to 5. 5 is the most experienced."));
         return false;
     }
 
     if(!m_queryHandler.updateDriverExperience(driverId, newLvl))
     {
-        setStatusMessage(QStringLiteral("Failed to update driver #%1").arg(driverId));
+        setStatusMessage(QStringLiteral("Could not update experience for %1").arg(driverName));
         return false;
     }
     refresh();
-    setStatusMessage(QStringLiteral("Updated driver #%1 experience to %2").arg(driverId).arg(newLvl));
+    setStatusMessage(QStringLiteral("%1 is now experience %2 of 5").arg(driverName).arg(newLvl));
     return true;
 }
 
@@ -96,17 +101,17 @@ void PersonnelController::filterDriversByLastName(const QString& lastName)
     if(lastName.trimmed().isEmpty())
     {
         setDrivers(m_queryHandler.getAllDrivers());
-        setStatusMessage(QStringLiteral("Loaded %1 drivers").arg(m_drivers.size()));
+        setStatusMessage(QStringLiteral("Showing all drivers"));
         return;
     }
     setDrivers(m_queryHandler.getDriverByLastName(lastName.trimmed().toStdString()));
-    setStatusMessage(QStringLiteral("Filter drivers: %1 (%2)").arg(lastName).arg(m_drivers.size()));
+    setStatusMessage(QStringLiteral("Last name %1: %2").arg(lastName.trimmed()).arg(m_drivers.size()));
 }
 
 void PersonnelController::filterDriversByExperience(int experienceLvl)
 {
     setDrivers(m_queryHandler.getDriverByExpLvl(experienceLvl));
-    setStatusMessage(QStringLiteral("Filter experience: %1 (%2)").arg(experienceLvl).arg(m_drivers.size()));
+    setStatusMessage(QStringLiteral("Experience %1: %2 drivers").arg(experienceLvl).arg(m_drivers.size()));
 }
 
 bool PersonnelController::addEngineer(const QString& firstName, const QString& lastName, const QString& division)
@@ -128,19 +133,25 @@ bool PersonnelController::addEngineer(const QString& firstName, const QString& l
         return false;
     }
     refresh();
-    setStatusMessage(QStringLiteral("Added engineer #%1").arg(newId));
+    setStatusMessage(QStringLiteral("Added engineer %1 %2, %3")
+                         .arg(firstName.trimmed(), lastName.trimmed(), division.trimmed()));
     return true;
 }
 
 bool PersonnelController::removeEngineer(int engineerId)
 {
+    const QString engineerName = nameOr(
+        nameForId(m_engineers, engineerId, QStringLiteral("firstName"))
+            + QStringLiteral(" ")
+            + nameForId(m_engineers, engineerId, QStringLiteral("lastName")),
+        QStringLiteral("that engineer"));
     if(!m_queryHandler.deleteEngineer(engineerId))
     {
-        setStatusMessage(QStringLiteral("Failed to delete engineer #%1").arg(engineerId));
+        setStatusMessage(QStringLiteral("Could not delete %1").arg(engineerName));
         return false;
     }
     refresh();
-    setStatusMessage(QStringLiteral("Deleted engineer #%1").arg(engineerId));
+    setStatusMessage(QStringLiteral("Deleted %1").arg(engineerName));
     return true;
 }
 
@@ -149,11 +160,11 @@ void PersonnelController::filterEngineersByLastName(const QString& lastName)
     if(lastName.trimmed().isEmpty())
     {
         setEngineers(m_queryHandler.getAllEngineers());
-        setStatusMessage(QStringLiteral("Loaded %1 engineers").arg(m_engineers.size()));
+        setStatusMessage(QStringLiteral("Showing all engineers"));
         return;
     }
     setEngineers(m_queryHandler.getEngineerByLastName(lastName.trimmed().toStdString()));
-    setStatusMessage(QStringLiteral("Filter engineers: %1 (%2)").arg(lastName).arg(m_engineers.size()));
+    setStatusMessage(QStringLiteral("Last name %1: %2").arg(lastName.trimmed()).arg(m_engineers.size()));
 }
 
 void PersonnelController::filterEngineersByDivision(const QString& division)
@@ -161,11 +172,11 @@ void PersonnelController::filterEngineersByDivision(const QString& division)
     if(division.trimmed().isEmpty())
     {
         setEngineers(m_queryHandler.getAllEngineers());
-        setStatusMessage(QStringLiteral("Loaded %1 engineers").arg(m_engineers.size()));
+        setStatusMessage(QStringLiteral("Showing all engineers"));
         return;
     }
     setEngineers(m_queryHandler.getEngineerByDivision(division.trimmed().toStdString()));
-    setStatusMessage(QStringLiteral("Filter division: %1 (%2)").arg(division).arg(m_engineers.size()));
+    setStatusMessage(QStringLiteral("Division %1: %2").arg(division.trimmed()).arg(m_engineers.size()));
 }
 
 void PersonnelController::setStatusMessage(const QString& message)

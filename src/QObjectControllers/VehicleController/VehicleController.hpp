@@ -27,13 +27,14 @@ public:
     QString statusMessage() const;
 
     Q_INVOKABLE void refresh();
-    Q_INVOKABLE bool addVehicle(const QString& chassisCode, int driverId);
+    Q_INVOKABLE bool addVehicle(const QString& chassisCode);
     Q_INVOKABLE bool removeVehicle(int vehicleId);
     Q_INVOKABLE bool setRunSetup(int runId, double frontWingAngle, double rearWingAngle, double brakeBias, double suspensionStiffness);
     Q_INVOKABLE void loadSetup(int runId);
     Q_INVOKABLE void compareSetups(int runIdA, int runIdB);
     Q_INVOKABLE bool installPart(int vehicleId, int partId);
     Q_INVOKABLE bool removePart(int vehicleId, int partId);
+    Q_INVOKABLE bool updateInstalledPartWear(int vehicleId, int partId, double wearPercent);
     Q_INVOKABLE void loadInstalledParts(int vehicleId);
 
 signals:
