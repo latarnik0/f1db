@@ -7,14 +7,20 @@ class DatabaseManager
 {
 private:
     sqlite3* db;
+    static constexpr int kSchemaVersion = 2;
 
-    void migrateSchema();
-    bool tableHasColumn(const std::string& tableName, const std::string& columnName);
-    void addColumnIfMissing(const std::string& tableName, const std::string& columnName, const std::string& columnDef);
+    void ensureSchema();
+    void ensureIndexes();
+    void migrateToCurrent();
+    int currentSchemaVersion();
+    void setSchemaVersion(int version);
+    bool execSql(const std::string& sql);
+    bool tableHasColumn(const std::string& table, const std::string& column);
 
 public:
     DatabaseManager(const char* db_path);
     ~DatabaseManager();
     sqlite3* getConnection();
     bool isConnected() const;
+    bool reopen(const char* db_path);
 };

@@ -1,4 +1,5 @@
 #include "SessionController.hpp"
+#include "QObjectControllers/NameLookup.hpp"
 
 SessionController::SessionController(QueryHandler& queryHandler, QObject* parent)
     : QObject(parent)
@@ -32,12 +33,9 @@ void SessionController::refresh()
     setTracks(m_queryHandler.getAllTracks());
     setSessions(m_queryHandler.getAllSessions());
     setSelectedSessionDetails({});
-    setStatusMessage(QStringLiteral("Loaded %1 tracks, %2 sessions")
-                         .arg(m_tracks.size())
-                         .arg(m_sessions.size()));
 }
 
-bool SessionController::addTrack(const QString& name, double lengthKm)
+bool SessionController::addTrack(const QString& name, const QString& location)
 {
     if(name.trimmed().isEmpty())
     {
@@ -45,15 +43,15 @@ bool SessionController::addTrack(const QString& name, double lengthKm)
         return false;
     }
 
-    if(lengthKm <= 0)
+    if(location.trimmed().isEmpty())
     {
-        setStatusMessage(QStringLiteral("Length must be > 0"));
+        setStatusMessage(QStringLiteral("Location required"));
         return false;
     }
 
     const int newId = m_queryHandler.addTrack(
         name.trimmed().toStdString(),
-        lengthKm);
+        location.trimmed().toStdString());
 
     if(newId < 0)
     {
@@ -61,34 +59,47 @@ bool SessionController::addTrack(const QString& name, double lengthKm)
         return false;
     }
     refresh();
-    setStatusMessage(QStringLiteral("Added track #%1").arg(newId));
+    setStatusMessage(QStringLiteral("Added track %1").arg(name.trimmed()));
     return true;
 }
 
 bool SessionController::removeTrack(int trackId)
 {
+    const QString trackName = nameOr(nameForId(m_tracks, trackId), QStringLiteral("that track"));
     if(!m_queryHandler.deleteTrack(trackId))
     {
-        setStatusMessage(QStringLiteral("Failed to delete track #%1").arg(trackId));
+        setStatusMessage(QStringLiteral("Cannot delete %1 — delete its sessions first").arg(trackName));
         return false;
     }
     refresh();
-    setStatusMessage(QStringLiteral("Deleted track #%1").arg(trackId));
+    setStatusMessage(QStringLiteral("Deleted %1").arg(trackName));
     return true;
 }
 
-bool SessionController::startSession(int trackId, const QString& weatherCondition, double temperatureC)
+bool SessionController::startSession(int trackId, const QString& sessionType, const QString& weather)
 {
     if(trackId <= 0)
     {
-        setStatusMessage(QStringLiteral("Track id must be > 0"));
+        setStatusMessage(QStringLiteral("Select a track first"));
+        return false;
+    }
+
+    if(sessionType.trimmed().isEmpty())
+    {
+        setStatusMessage(QStringLiteral("Session type required"));
+        return false;
+    }
+
+    if(weather.trimmed().isEmpty())
+    {
+        setStatusMessage(QStringLiteral("Weather required"));
         return false;
     }
 
     const int newId = m_queryHandler.startSession(
         trackId,
-        weatherCondition.trimmed().toStdString(),
-        temperatureC);
+        sessionType.trimmed().toStdString(),
+        weather.trimmed().toStdString());
 
     if(newId < 0)
     {
@@ -96,7 +107,35 @@ bool SessionController::startSession(int trackId, const QString& weatherConditio
         return false;
     }
     refresh();
-    setStatusMessage(QStringLiteral("Started session #%1").arg(newId));
+    const QString trackName = nameOr(nameForId(m_tracks, trackId), QStringLiteral("the selected track"));
+    setStatusMessage(QStringLiteral("Started %1 · %2 on %3")
+                         .arg(sessionType.trimmed(), weather.trimmed(), trackName));
+    return true;
+}
+
+bool SessionController::removeSession(int sessionId)
+{
+    QString kind;
+    for(const QVariant& row : m_sessions)
+    {
+        const QVariantMap map = row.toMap();
+        if(map.value(QStringLiteral("id")).toInt() == sessionId)
+        {
+            kind = map.value(QStringLiteral("sessionType")).toString()
+                   + QStringLiteral(" · ")
+                   + map.value(QStringLiteral("weather")).toString();
+            break;
+        }
+    }
+    kind = nameOr(kind, QStringLiteral("that session"));
+
+    if(!m_queryHandler.deleteSession(sessionId))
+    {
+        setStatusMessage(QStringLiteral("Could not delete %1").arg(kind));
+        return false;
+    }
+    refresh();
+    setStatusMessage(QStringLiteral("Deleted %1 and its runs").arg(kind));
     return true;
 }
 
@@ -107,7 +146,7 @@ void SessionController::loadSessionDetails(int sessionId)
     if(details.sessionId <= 0)
     {
         setSelectedSessionDetails({});
-        setStatusMessage(QStringLiteral("Failed to load session #%1").arg(sessionId));
+        setStatusMessage(QStringLiteral("Could not load that session"));
         return;
     }
 
@@ -116,11 +155,14 @@ void SessionController::loadSessionDetails(int sessionId)
         {QStringLiteral("sessionDate"), QString::fromStdString(details.sessionDate)},
         {QStringLiteral("trackId"), details.trackId},
         {QStringLiteral("trackName"), QString::fromStdString(details.trackName)},
-        {QStringLiteral("trackLengthKm"), details.trackLengthKm},
-        {QStringLiteral("weatherCondition"), QString::fromStdString(details.weatherCondition)},
-        {QStringLiteral("temperatureC"), details.temperatureC},
+        {QStringLiteral("trackLocation"), QString::fromStdString(details.trackLocation)},
+        {QStringLiteral("sessionType"), QString::fromStdString(details.sessionType)},
+        {QStringLiteral("weather"), QString::fromStdString(details.weather)},
     });
-    setStatusMessage(QStringLiteral("Loaded session #%1 details").arg(details.sessionId));
+    setStatusMessage(QStringLiteral("%1 · %2 · %3")
+                         .arg(QString::fromStdString(details.trackName),
+                              QString::fromStdString(details.sessionType),
+                              QString::fromStdString(details.weather)));
 }
 
 void SessionController::setStatusMessage(const QString& message)
@@ -143,7 +185,7 @@ void SessionController::setTracks(const std::vector<Track>& tracks)
         m_tracks.append(QVariantMap{
             {QStringLiteral("id"), track.id},
             {QStringLiteral("name"), QString::fromStdString(track.name)},
-            {QStringLiteral("lengthKm"), track.lengthKm},
+            {QStringLiteral("location"), QString::fromStdString(track.location)},
         });
     }
     emit tracksChanged();
@@ -159,9 +201,9 @@ void SessionController::setSessions(const std::vector<RaceSession>& sessions)
         m_sessions.append(QVariantMap{
             {QStringLiteral("id"), session.id},
             {QStringLiteral("trackId"), session.trackId},
+            {QStringLiteral("sessionType"), QString::fromStdString(session.sessionType)},
             {QStringLiteral("sessionDate"), QString::fromStdString(session.sessionDate)},
-            {QStringLiteral("weatherCondition"), QString::fromStdString(session.weatherCondition)},
-            {QStringLiteral("temperatureC"), session.temperatureC},
+            {QStringLiteral("weather"), QString::fromStdString(session.weather)},
         });
     }
     emit sessionsChanged();

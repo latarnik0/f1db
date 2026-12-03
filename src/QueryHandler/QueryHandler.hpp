@@ -6,8 +6,9 @@
 #include "DAOs/SessionDAO.hpp"
 #include "DAOs/TelemetryDAO.hpp"
 #include "DAOs/VehicleDAO.hpp"
-#include <iostream>
 #include <sqlite3.h>
+#include <string>
+#include <vector>
 
 class QueryHandler
 {
@@ -22,21 +23,18 @@ public:
     QueryHandler(sqlite3* db_connection);
     ~QueryHandler();
 
-    // =====================================================================
-    //                             InventoryDAO
-    // =====================================================================
-    int addPart(const std::string& partName, const std::string& category, double wearPercent);
+    // Inventory
+    int addPart(const std::string& name, const std::string& category, int stockQuantity, double wearPercent);
     bool updatePartWear(int partId, double wearPercent);
+    bool updatePart(int partId, const std::string& name, const std::string& category, int stockQuantity, double wearPercent);
     bool deletePart(const int& partId);
     Part getPartById(const int& partId);
     std::vector<Part> getPartByPartName(const std::string& partName);
     std::vector<Part> getPartByCategory(const std::string& category);
     std::vector<Part> getAllParts();
+    std::vector<CriticalWearPart> queryInstalledPartsWear(double minWear, const std::string& category);
 
-    // =====================================================================
-    //                             PersonnelDAO
-    // =====================================================================
-    // Drivers
+    // Personnel
     int addDriver(const std::string& firstName, const std::string& lastName, const int& experienceLvl);
     bool deleteDriver(const int& driverId);
     Driver getDriverById(const int& driverId);
@@ -44,54 +42,53 @@ public:
     std::vector<Driver> getDriverByLastName(const std::string& lastName);
     std::vector<Driver> getDriverByExpLvl(const int& experienceLvl);
     bool updateDriverExperience(const int& driverId, const int& newLvl);
-
-    // Engineers
     int addEngineer(const std::string& firstName, const std::string& lastName, const std::string& division);
     bool deleteEngineer(const int& engineerId);
     Engineer getEngineerById(const int& engineerId);
     std::vector<Engineer> getAllEngineers();
     std::vector<Engineer> getEngineerByLastName(const std::string& lastName);
     std::vector<Engineer> getEngineerByDivision(const std::string& division);
-    
 
-    // =====================================================================
-    //                             TelemetryDAO
-    // =====================================================================
+    // Telemetry
     int addSensor(const std::string& name, const std::string& unit);
+    bool deleteSensor(int sensorId);
     std::vector<Sensor> getAllSensors();
+    int findSensorIdByName(const std::string& name);
     std::vector<TelemetryRun> getAllRuns();
+    std::vector<TelemetryRun> getRunsBySession(int sessionId);
     int startTelemetryRun(int sessionId, int vehicleId, int driverId);
+    bool deleteRun(int runId);
     bool setRunSectors(int runId, double sector1S, double sector2S, double sector3S, double lapTimeS);
     bool assignEngineerToRun(int runId, int engineerId);
+    bool unassignEngineerFromRun(int runId, int engineerId);
     void clearReadingsForRun(int runId);
-    void insertMockReadings(std::vector<std::vector<MockSensorReading>>& sensorData);
-
+    bool insertMockReadings(std::vector<std::vector<MockSensorReading>>& sensorData);
+    bool insertReadings(const std::vector<SensorReading>& readings);
     RunDetails getRunDetails(int runId);
     std::vector<Engineer> getEngineersForRun(int runId);
     std::vector<SensorReading> getRunTelemetry(int runId, int sensorId);
     SensorStatistics getSensorStatistics(int runId, int sensorId);
+    std::vector<TrackPerformanceRow> queryTrackPerformance(const std::string& trackName, double maxLapTime);
+    SensorWindowStatistics getSensorWindowStats(int runId, const std::string& sensorName, double t0, double t1);
 
-
-    // =====================================================================
-    //                             SessionDAO
-    // =====================================================================
-    int addTrack(const std::string& name, double lengthKm);    
+    // Session
+    int addTrack(const std::string& name, const std::string& location);
     std::vector<Track> getAllTracks();
     bool deleteTrack(int trackId);
-    int startSession(int trackId, const std::string& weatherCondition, double temperatureC);
+    int startSession(int trackId, const std::string& sessionType, const std::string& weather);
+    bool deleteSession(int sessionId);
     std::vector<RaceSession> getAllSessions();
     SessionDetails getSessionDetails(int sessionId);
 
-
-    // =====================================================================
-    //                             VehicleDAO
-    // =====================================================================
+    // Vehicle
     int addVehicle(const std::string& chassisCode);
     bool deleteVehicle(int vehicleId);
     std::vector<Vehicle> getAllVehicles();
-    bool setVehicleSetup(int vehicleId, double frontWingAngle, double rearWingAngle, double brakeBias, const std::string& suspensionStiffness);
-    VehicleSetup getVehicleSetup(int vehicleId);
+    bool setRunSetup(int runId, double frontWingAngle, double rearWingAngle, double brakeBias, double suspensionStiffness);
+    VehicleSetup getRunSetup(int runId);
+    SetupComparison compareRunSetups(int runIdA, int runIdB);
     bool installPartOnVehicle(int vehicleId, int partId);
     bool removePartFromVehicle(int vehicleId, int partId);
+    bool updateInstalledPartWear(int vehicleId, int partId, double wearPercent);
     std::vector<InstalledPart> getVehicleWithInstalledParts(int vehicleId);
 };

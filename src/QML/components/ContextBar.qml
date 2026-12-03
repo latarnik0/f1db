@@ -13,6 +13,20 @@ Rectangle {
     property var sessionChoices: []
     property var runChoices: []
 
+    readonly property string runAttribute: {
+        if (appState.selectedRunId <= 0)
+            return ""
+        var text = ""
+        if (appState.driverLabel && appState.driverLabel !== "—")
+            text = appState.driverLabel
+        if (appState.vehicleLabel && appState.vehicleLabel !== "—")
+            text = text.length > 0 ? text + "  /  " + appState.vehicleLabel : appState.vehicleLabel
+        var details = telemetryController.selectedRunDetails
+        if (details && details.runId)
+            text += "  ·  lap " + Number(details.lapTimeS).toFixed(3) + " s"
+        return text
+    }
+
     function indexOfId(list, id) {
         if (!list || id <= 0)
             return -1
@@ -64,8 +78,6 @@ Rectangle {
         runChoices = runsForSession()
         trackBox.currentIndex = indexOfId(sessionController.tracks, appState.selectedTrackId)
         sessionBox.currentIndex = indexOfId(sessionChoices, appState.selectedSessionId)
-        driverBox.currentIndex = indexOfId(personnelController.drivers, appState.selectedDriverId)
-        vehicleBox.currentIndex = indexOfId(vehicleController.vehicles, appState.selectedVehicleId)
         runBox.currentIndex = indexOfId(runChoices, appState.selectedRunId)
         applying = false
     }
@@ -86,7 +98,9 @@ Rectangle {
         var session = findById(sessionController.sessions, id)
         applying = true
         appState.selectedSessionId = id
-        appState.sessionLabel = session ? (session.sessionDate + " · " + session.weatherCondition) : "—"
+        appState.sessionLabel = session
+                ? (session.sessionDate + " · " + session.sessionType + " · " + session.weather)
+                : "—"
         if (session) {
             appState.selectedTrackId = session.trackId
             var track = findById(sessionController.tracks, session.trackId)
@@ -105,7 +119,6 @@ Rectangle {
         appState.selectedDriverId = id
         appState.driverLabel = driver ? (driver.firstName + " " + driver.lastName) : "—"
         applying = false
-        syncCombos()
     }
 
     function pickVehicle(id) {
@@ -114,14 +127,20 @@ Rectangle {
         appState.selectedVehicleId = id
         appState.vehicleLabel = vehicle ? vehicle.chassisCode : "—"
         applying = false
-        syncCombos()
-        if (id > 0) {
-            vehicleController.loadSetup(id)
+        if (id > 0)
             vehicleController.loadInstalledParts(id)
-        }
+        if (appState.selectedRunId > 0)
+            vehicleController.loadSetup(appState.selectedRunId)
     }
 
     function pickRun(id) {
+        if (id <= 0) {
+            applying = true
+            appState.selectedRunId = 0
+            applying = false
+            syncCombos()
+            return
+        }
         var run = findById(telemetryController.runs, id)
         if (!run)
             return
@@ -135,7 +154,7 @@ Rectangle {
         var session = findById(sessionController.sessions, run.sessionId)
         if (session) {
             appState.selectedTrackId = session.trackId
-            appState.sessionLabel = session.sessionDate + " · " + session.weatherCondition
+            appState.sessionLabel = session.sessionDate + " · " + session.sessionType + " · " + session.weather
             var track = findById(sessionController.tracks, session.trackId)
             appState.trackLabel = track ? track.name : "—"
         }
@@ -143,10 +162,9 @@ Rectangle {
         syncCombos()
         telemetryController.loadRunDetails(run.id)
         telemetryController.loadEngineersForRun(run.id)
-        if (run.vehicleId > 0) {
-            vehicleController.loadSetup(run.vehicleId)
+        vehicleController.loadSetup(run.id)
+        if (run.vehicleId > 0)
             vehicleController.loadInstalledParts(run.vehicleId)
-        }
     }
 
     RowLayout {
@@ -165,52 +183,44 @@ Rectangle {
             onActivated: if (!root.applying) root.pickTrack(currentValue || 0)
         }
 
+        Label { text: "›"; color: Theme.textMuted; font.pixelSize: 16 }
+
         Label { text: "Session"; color: Theme.textMuted; font.pixelSize: 11 }
         Select {
             id: sessionBox
-            Layout.preferredWidth: 210
+            Layout.preferredWidth: 220
             model: root.sessionChoices
             valueRole: "id"
             textRole: "sessionDate"
             displayText: currentIndex >= 0 && root.sessionChoices[currentIndex]
-                         ? root.sessionChoices[currentIndex].sessionDate + " · " + root.sessionChoices[currentIndex].weatherCondition
+                         ? root.sessionChoices[currentIndex].sessionDate
+                           + " · " + root.sessionChoices[currentIndex].sessionType
+                           + " · " + root.sessionChoices[currentIndex].weather
                          : "—"
             onActivated: if (!root.applying) root.pickSession(currentValue || 0)
         }
 
-        Label { text: "Driver"; color: Theme.textMuted; font.pixelSize: 11 }
-        Select {
-            id: driverBox
-            Layout.preferredWidth: 160
-            model: personnelController.drivers
-            valueRole: "id"
-            textRole: "lastName"
-            displayText: {
-                var driver = root.findById(personnelController.drivers, currentValue)
-                return driver ? driver.firstName + " " + driver.lastName : "—"
-            }
-            onActivated: if (!root.applying) root.pickDriver(currentValue || 0)
-        }
-
-        Label { text: "Vehicle"; color: Theme.textMuted; font.pixelSize: 11 }
-        Select {
-            id: vehicleBox
-            Layout.preferredWidth: 130
-            model: vehicleController.vehicles
-            textRole: "chassisCode"
-            valueRole: "id"
-            onActivated: if (!root.applying) root.pickVehicle(currentValue || 0)
-        }
+        Label { text: "›"; color: Theme.textMuted; font.pixelSize: 16 }
 
         Label { text: "Run"; color: Theme.textMuted; font.pixelSize: 11 }
         Select {
             id: runBox
-            Layout.fillWidth: true
-            Layout.minimumWidth: 180
+            Layout.preferredWidth: 280
+            Layout.minimumWidth: 160
             model: root.runChoices
             textRole: "label"
             valueRole: "id"
             onActivated: if (!root.applying) root.pickRun(currentValue || 0)
+        }
+
+        Label {
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            font.pixelSize: 12
+            color: appState.selectedRunId > 0 ? Theme.text : Theme.textMuted
+            text: appState.selectedRunId > 0
+                  ? root.runAttribute
+                  : "Driver and car are chosen when you start a run"
         }
     }
 
@@ -225,14 +235,6 @@ Rectangle {
         target: sessionController
         function onTracksChanged() { root.syncCombos() }
         function onSessionsChanged() { root.syncCombos() }
-    }
-    Connections {
-        target: personnelController
-        function onDriversChanged() { root.syncCombos() }
-    }
-    Connections {
-        target: vehicleController
-        function onVehiclesChanged() { root.syncCombos() }
     }
     Connections {
         target: telemetryController

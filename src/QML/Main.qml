@@ -66,7 +66,7 @@ ApplicationWindow {
 
             SideNav {
                 id: sideNav
-                Layout.preferredWidth: 230
+                Layout.preferredWidth: 272
                 Layout.fillHeight: true
                 onCurrentIndexChanged: root.pageIndex = currentIndex
             }
@@ -82,6 +82,7 @@ ApplicationWindow {
                 RaceSessionsPage {}
                 TelemetryRunsPage {}
                 ChartsPage {}
+                AnalyticsPage {}
                 VehicleSetupsPage {}
                 PartsInventoryPage {}
                 PersonnelPage {}

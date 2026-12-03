@@ -5,130 +5,159 @@ import QtQuick.Window
 import F1DB
 
 Item {
+    id: page
+
+    function contextShowing() {
+        var bits = []
+        if (appState.selectedTrackId > 0)
+            bits.push(appState.trackLabel)
+        if (appState.selectedSessionId > 0)
+            bits.push(appState.sessionLabel)
+        if (appState.selectedRunId > 0) {
+            var who = appState.driverLabel && appState.driverLabel !== "—" ? appState.driverLabel : ""
+            var car = appState.vehicleLabel && appState.vehicleLabel !== "—" ? appState.vehicleLabel : ""
+            if (who && car)
+                bits.push(who + " / " + car)
+            else if (who || car)
+                bits.push(who || car)
+        }
+        return bits.length === 0 ? "" : "Showing: " + bits.join("  ·  ")
+    }
+
+    component StepRow: RowLayout {
+        property string stepTitle: ""
+        property string detail: ""
+        property bool done: false
+        property string actionText: "Open"
+        property int pageIndex: 0
+        property bool showSample: false
+
+        Layout.fillWidth: true
+        spacing: 10
+
+        Label {
+            text: done ? "✓" : "○"
+            color: done ? Theme.success : Theme.textMuted
+            font.pixelSize: 16
+            Layout.preferredWidth: 22
+            horizontalAlignment: Text.AlignHCenter
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 1
+            Label {
+                text: stepTitle
+                color: Theme.text
+                font.pixelSize: 14
+                Layout.fillWidth: true
+            }
+            Label {
+                text: detail
+                color: Theme.textMuted
+                font.pixelSize: 12
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
+        }
+
+        AccentButton {
+            text: actionText
+            primary: !done
+            onClicked: Window.window.openPage(pageIndex)
+        }
+
+        AccentButton {
+            visible: showSample
+            text: "Sample data"
+            primary: false
+            available: appState.selectedRunId > 0
+            disabledHint: "Select a run in the bar first. This replaces that run's readings with an example."
+            onClicked: telemetryController.insertMockReadings(appState.selectedRunId)
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 16
         spacing: 12
 
-        RowLayout {
-            Layout.fillWidth: true
-            Label {
-                text: "Home"
-                color: Theme.text
-                font.pixelSize: 24
-                font.bold: true
-            }
-            Item { Layout.fillWidth: true }
-            AccentButton {
-                text: "Open runs"
-                primary: false
-                onClicked: Window.window.openPage(2)
-            }
-            AccentButton {
-                text: "Open charts"
-                onClicked: Window.window.openPage(3)
-            }
+        PageHeader {
+            title: "Home"
+            summary: "Everything hangs off one chain: track, then session, then run. People, cars, parts and sensors are catalogs you fill along the way. Wing angles and brake bias are saved on the run, not on the car."
+            showing: page.contextShowing()
         }
 
-        Label {
-            text: "Choose track, session, driver, vehicle and run in the bar above. Setup edits live under Vehicles."
-            color: Theme.textMuted
-            wrapMode: Text.WordWrap
-            Layout.fillWidth: true
-        }
-
-        Label {
-            text: telemetryController.statusMessage
-            color: Theme.textMuted
-            Layout.fillWidth: true
-            elide: Text.ElideRight
-        }
-
-        GridLayout {
+        Card {
+            title: "Do this in order"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            columns: 2
-            columnSpacing: 12
-            rowSpacing: 12
 
-            Card {
-                title: "Current run"
-                Layout.fillWidth: true
-                Layout.fillHeight: true
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 10
 
-                ColumnLayout {
-                    anchors.fill: parent
-                    spacing: 8
-                    Label {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        color: Theme.text
-                        text: {
-                            var d = telemetryController.selectedRunDetails
-                            if (!d || !d.runId)
-                                return appState.selectedRunId > 0
-                                       ? "Run #" + appState.selectedRunId
-                                       : "No run selected"
-                            return "Run #" + d.runId
-                                   + "\n" + d.chassisCode
-                                   + " · " + d.driverFirstName + " " + d.driverLastName
-                                   + "\n" + d.sessionDate
-                                   + "\nS1 " + d.sector1S + "   S2 " + d.sector2S
-                                   + "   S3 " + d.sector3S + "   Lap " + d.lapTimeS
-                        }
-                    }
-                    Item { Layout.fillHeight: true }
+                StepRow {
+                    stepTitle: "1  Track"
+                    detail: "A circuit. Every session belongs to one track."
+                    done: sessionController.tracks && sessionController.tracks.length > 0
+                    actionText: "Sessions"
+                    pageIndex: 1
                 }
-            }
-
-            Card {
-                title: "Context"
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    spacing: 6
-                    Label { color: Theme.text; text: "Track   " + appState.trackLabel }
-                    Label { color: Theme.text; text: "Session " + appState.sessionLabel }
-                    Label { color: Theme.text; text: "Driver  " + appState.driverLabel }
-                    Label { color: Theme.text; text: "Vehicle " + appState.vehicleLabel }
-                    Item { Layout.fillHeight: true }
+                StepRow {
+                    stepTitle: "2  Session"
+                    detail: "One block of running on that track: practice, qualifying or race, plus the weather."
+                    done: sessionController.sessions && sessionController.sessions.length > 0
+                    actionText: "Sessions"
+                    pageIndex: 1
                 }
-            }
-
-            Card {
-                title: "Installed parts"
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-
-                ListView {
-                    anchors.fill: parent
-                    clip: true
-                    model: vehicleController.installedParts
-                    delegate: RowLayout {
-                        width: ListView.view.width
-                        Label { text: modelData.partName; color: Theme.text; Layout.fillWidth: true }
-                        Label { text: modelData.category; color: Theme.textMuted; Layout.preferredWidth: 90 }
-                        Label { text: modelData.wearPercent + "%"; color: Theme.accent; Layout.preferredWidth: 48 }
-                    }
+                StepRow {
+                    stepTitle: "3  Driver"
+                    detail: "Someone who can start a run. Experience is 1–5; 5 is the most experienced."
+                    done: personnelController.drivers && personnelController.drivers.length > 0
+                    actionText: "People"
+                    pageIndex: 7
                 }
-            }
+                StepRow {
+                    stepTitle: "4  Car"
+                    detail: "A chassis code, for example RB-01. Parts from the warehouse are installed on it."
+                    done: vehicleController.vehicles && vehicleController.vehicles.length > 0
+                    actionText: "Vehicles"
+                    pageIndex: 5
+                }
+                StepRow {
+                    stepTitle: "5  Run"
+                    detail: "One outing in the selected session: one driver, one car, three sector times and a lap."
+                    done: telemetryController.runs && telemetryController.runs.length > 0
+                    actionText: "Runs"
+                    pageIndex: 2
+                }
+                StepRow {
+                    stepTitle: "6  Readings"
+                    detail: "Sensor samples for a run. Import a CSV on Runs, or generate an example for the run selected in the bar."
+                    done: telemetryController.sensors && telemetryController.sensors.length > 0
+                             && telemetryController.runs && telemetryController.runs.length > 0
+                    actionText: "Runs"
+                    pageIndex: 2
+                    showSample: true
+                }
+                StepRow {
+                    stepTitle: "7  Charts"
+                    detail: "Three sensor traces for the run selected in the bar. The axis is seconds; the window counts samples."
+                    done: appState.selectedRunId > 0
+                          && telemetryController.sensors && telemetryController.sensors.length > 0
+                    actionText: "Charts"
+                    pageIndex: 3
+                }
 
-            Card {
-                title: "Engineers on this run"
-                Layout.fillWidth: true
-                Layout.fillHeight: true
+                Item { Layout.fillHeight: true }
 
-                ListView {
-                    anchors.fill: parent
-                    clip: true
-                    model: telemetryController.runEngineers
-                    delegate: Label {
-                        width: ListView.view.width
-                        color: Theme.text
-                        text: modelData.firstName + " " + modelData.lastName + " — " + modelData.division
-                    }
+                Label {
+                    visible: telemetryController.statusMessage.length > 0
+                    text: telemetryController.statusMessage
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
                 }
             }
         }

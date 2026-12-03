@@ -11,10 +11,16 @@ Rectangle {
     component NavButton: Button {
         id: nav
         property int navIndex: 0
+        property string hint: ""
         Layout.fillWidth: true
         checkable: true
         checked: root.currentIndex === navIndex
         onClicked: root.currentIndex = navIndex
+        leftPadding: 14
+        rightPadding: 8
+        topPadding: 6
+        bottomPadding: 6
+        implicitHeight: hint.length > 0 ? 50 : 36
 
         background: Rectangle {
             radius: 8
@@ -32,14 +38,24 @@ Rectangle {
                 visible: nav.checked
             }
         }
-        contentItem: Text {
-            text: nav.text
-            color: Theme.text
-            font.pixelSize: 13
-            font.weight: nav.checked ? Font.Medium : Font.Normal
-            horizontalAlignment: Text.AlignLeft
-            leftPadding: 14
-            verticalAlignment: Text.AlignVCenter
+        contentItem: Column {
+            spacing: 1
+            Label {
+                width: parent.width
+                text: nav.text
+                color: Theme.text
+                font.pixelSize: 13
+                font.weight: nav.checked ? Font.Medium : Font.Normal
+                elide: Text.ElideRight
+            }
+            Label {
+                width: parent.width
+                visible: nav.hint.length > 0
+                text: nav.hint
+                color: Theme.textMuted
+                font.pixelSize: 10
+                elide: Text.ElideRight
+            }
         }
     }
 
@@ -70,22 +86,23 @@ Rectangle {
         }
 
         SectionLabel { text: "RACE DAY" }
-        NavButton { navIndex: 0; text: "Home" }
-        NavButton { navIndex: 1; text: "Sessions" }
-        NavButton { navIndex: 2; text: "Runs" }
-        NavButton { navIndex: 3; text: "Charts" }
+        NavButton { navIndex: 0; text: "Home"; hint: "what to do, in order" }
+        NavButton { navIndex: 1; text: "Sessions"; hint: "tracks, then practice, qualifying, race" }
+        NavButton { navIndex: 2; text: "Runs"; hint: "one outing: who, which car, lap time" }
+        NavButton { navIndex: 3; text: "Charts"; hint: "sensor traces for the selected run" }
+        NavButton { navIndex: 4; text: "Analytics"; hint: "lap times, part wear, time window" }
 
         SectionLabel { text: "GARAGE" }
-        NavButton { navIndex: 4; text: "Vehicles" }
-        NavButton { navIndex: 5; text: "Parts" }
+        NavButton { navIndex: 5; text: "Vehicles"; hint: "cars; setup belongs to the selected run" }
+        NavButton { navIndex: 6; text: "Parts"; hint: "warehouse; install parts on a car" }
 
         SectionLabel { text: "TEAM" }
-        NavButton { navIndex: 6; text: "Drivers & Engineers" }
+        NavButton { navIndex: 7; text: "Drivers & Engineers"; hint: "people; assign engineers on a run" }
 
         Item { Layout.fillHeight: true }
 
         SectionLabel { text: "SYSTEM" }
-        NavButton { navIndex: 7; text: "Sensors" }
-        NavButton { navIndex: 8; text: "Settings" }
+        NavButton { navIndex: 8; text: "Sensors"; hint: "names and units, not the plots" }
+        NavButton { navIndex: 9; text: "Settings"; hint: "database file, export, sample data" }
     }
 }

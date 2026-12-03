@@ -13,21 +13,30 @@ PersonnelDAO::~PersonnelDAO() {}
 // ==================
 int PersonnelDAO::addDriver(const std::string& firstName, const std::string& lastName, const int& experienceLvl)
 {
+    if(experienceLvl < 1 || experienceLvl > 5)
+    {
+        Logger::getInstance().log(ERROR, "PERSONNEL: experience_lvl must be 1..5");
+        return -1;
+    }
+
     const char* sql = "INSERT INTO drivers (first_name, last_name, experience_lvl) VALUES (?, ?, ?);";
-    sqlite3_stmt* stmt;
+    sqlite3_stmt* stmt = nullptr;
     int newId = -1;
 
-    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK) 
+    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK)
     {
         sqlite3_bind_text(stmt, 1, firstName.c_str(), -1, SQLITE_TRANSIENT);
         sqlite3_bind_text(stmt, 2, lastName.c_str(), -1, SQLITE_TRANSIENT);
         sqlite3_bind_int(stmt, 3, experienceLvl);
-        
-        // Poprawiono: usunięto podwójne wywołanie sqlite3_step
-        if (sqlite3_step(stmt) == SQLITE_DONE) 
+
+        if(sqlite3_step(stmt) == SQLITE_DONE)
         {
-            newId = sqlite3_last_insert_rowid(db);
+            newId = static_cast<int>(sqlite3_last_insert_rowid(db));
             Logger::getInstance().log(INFO, "PERSONNEL: Driver added");
+        }
+        else
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
         }
     }
     else
@@ -94,22 +103,32 @@ std::vector<Driver> PersonnelDAO::getAllDrivers()
 
 bool PersonnelDAO::updateDriverExperience(const int& driverId, const int& newLvl)
 {
+    if(newLvl < 1 || newLvl > 5)
+    {
+        Logger::getInstance().log(ERROR, "PERSONNEL: experience_lvl must be 1..5");
+        return false;
+    }
+
     const char* sql = "UPDATE drivers SET experience_lvl = ? WHERE driver_id = ?;";
-    sqlite3_stmt* stmt;
+    sqlite3_stmt* stmt = nullptr;
     bool result = false;
 
-    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK) 
+    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK)
     {
         sqlite3_bind_int(stmt, 1, newLvl);
         sqlite3_bind_int(stmt, 2, driverId);
 
-        if(sqlite3_step(stmt) == SQLITE_DONE) 
+        if(sqlite3_step(stmt) == SQLITE_DONE)
         {
             if(sqlite3_changes(db) > 0)
             {
                 result = true;
                 Logger::getInstance().log(INFO, "PERSONNEL: Driver's experience updated");
             }
+        }
+        else
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
         }
     }
     else
@@ -122,21 +141,43 @@ bool PersonnelDAO::updateDriverExperience(const int& driverId, const int& newLvl
 
 bool PersonnelDAO::deleteDriver(const int& driverId)
 {
+    sqlite3_stmt* countStmt = nullptr;
+    int runCount = 0;
+    if(sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM telemetry_runs WHERE driver_id = ?;", -1, &countStmt, nullptr) == SQLITE_OK)
+    {
+        sqlite3_bind_int(countStmt, 1, driverId);
+        if(sqlite3_step(countStmt) == SQLITE_ROW)
+        {
+            runCount = sqlite3_column_int(countStmt, 0);
+        }
+    }
+    sqlite3_finalize(countStmt);
+
+    if(runCount > 0)
+    {
+        Logger::getInstance().log(ERROR, "PERSONNEL: Cannot delete driver with existing runs — delete runs first");
+        return false;
+    }
+
     const char* sql = "DELETE FROM drivers WHERE driver_id = ?;";
-    sqlite3_stmt* stmt;
+    sqlite3_stmt* stmt = nullptr;
     bool success = false;
 
-    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK) 
+    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK)
     {
         sqlite3_bind_int(stmt, 1, driverId);
 
-        if(sqlite3_step(stmt) == SQLITE_DONE) 
+        if(sqlite3_step(stmt) == SQLITE_DONE)
         {
             if(sqlite3_changes(db) > 0)
             {
                 success = true;
                 Logger::getInstance().log(INFO, "PERSONNEL: Driver deleted");
             }
+        }
+        else
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
         }
     }
     else
