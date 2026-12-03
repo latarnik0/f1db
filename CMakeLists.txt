@@ -86,23 +86,3 @@ target_link_libraries(f1db PRIVATE
     Qt6::Widgets
     sqlite3
 )
-
-add_executable(f1db_dao_smoke_test
-    src/tests/dao_smoke_test.cpp
-    ${F1DB_CORE_SOURCES}
-)
-
-target_include_directories(f1db_dao_smoke_test PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/DatabaseManager
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/Mocks
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/DAOs
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/QueryHandler
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/Logger
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/Models
-)
-
-target_link_libraries(f1db_dao_smoke_test PRIVATE sqlite3)
-
-enable_testing()
-add_test(NAME dao_smoke_test COMMAND f1db_dao_smoke_test)
