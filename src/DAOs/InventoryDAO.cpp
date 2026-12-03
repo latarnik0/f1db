@@ -279,12 +279,12 @@ std::vector<Part> InventoryDAO::getAllParts()
 std::vector<CriticalWearPart> InventoryDAO::queryInstalledPartsWear(double minWear, const std::string& category)
 {
     const char* sql =
-        "SELECT pi.name, vp.wear_percentage, v.chassis_code "
+        "SELECT pi.name, pi.wear_percentage, v.chassis_code "
         "FROM parts_inventory pi "
         "JOIN vehicle_parts vp ON pi.part_id = vp.part_id "
         "JOIN vehicles v ON vp.vehicle_id = v.vehicle_id "
-        "WHERE vp.wear_percentage > ? AND pi.category = ? "
-        "ORDER BY vp.wear_percentage DESC;";
+        "WHERE pi.wear_percentage > ? AND pi.category = ? "
+        "ORDER BY pi.wear_percentage DESC;";
 
     sqlite3_stmt* stmt;
     std::vector<CriticalWearPart> rows;

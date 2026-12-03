@@ -207,7 +207,7 @@ Item {
 
             PageHeader {
                 title: "Analytics"
-                summary: "Three questions. Lap times use the track in the bar. Wear looks at parts installed on cars, not warehouse stock. The time window reads one sensor on the selected run, in seconds."
+                summary: "Three questions. Lap times use the track in the bar and only runs with a saved setup. Wear is the warehouse percent of parts mounted on a car. The time window reads one sensor on the selected run, in seconds."
                 showing: appState.selectedRunId > 0
                          ? ("Showing: " + appState.trackLabel + " · " + appState.driverLabel + " / " + appState.vehicleLabel)
                          : (appState.selectedTrackId > 0 ? ("Showing: " + appState.trackLabel) : "")
@@ -377,7 +377,7 @@ Item {
                             anchors.centerIn: parent
                             visible: inventoryController.criticalWearParts.length === 0
                             color: Theme.textMuted
-                            text: "No installed parts in this category are worn that much. Wear is checked on cars, not on warehouse stock."
+                            text: "No mounted parts in this category are worn that much. The percent is the one saved on the part in Parts."
                         }
                     }
                 }

@@ -589,14 +589,14 @@ SensorStatistics TelemetryDAO::getSensorStatistics(int runId, int sensorId)
 std::vector<TrackPerformanceRow> TelemetryDAO::queryTrackPerformance(const std::string& trackName, double maxLapTime)
 {
     const char* sql =
-        "SELECT tr.run_id, d.last_name, t.name as track_name, tr.lap_time, "
-        "COALESCE(vs.wing_angle_front, 0) "
+        "SELECT tr.run_id, d.last_name, t.name as track_name, tr.lap_time, vs.wing_angle_front "
         "FROM telemetry_runs tr "
         "JOIN race_sessions rs ON tr.session_id = rs.session_id "
         "JOIN tracks t ON rs.track_id = t.track_id "
+        "JOIN vehicles v ON tr.vehicle_id = v.vehicle_id "
         "JOIN drivers d ON tr.driver_id = d.driver_id "
-        "LEFT JOIN vehicle_setups vs ON tr.run_id = vs.run_id "
-        "WHERE t.name = ? AND tr.lap_time < ? AND tr.lap_time > 0 "
+        "JOIN vehicle_setups vs ON tr.run_id = vs.run_id "
+        "WHERE t.name = ? AND tr.lap_time < ? "
         "ORDER BY tr.lap_time ASC;";
 
     sqlite3_stmt* stmt = nullptr;

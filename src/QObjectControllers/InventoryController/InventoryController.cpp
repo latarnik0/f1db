@@ -169,7 +169,7 @@ void InventoryController::queryInstalledPartsWear(double minWear, const QString&
     setCriticalWearParts(rows);
     if(m_criticalWearParts.isEmpty())
     {
-        setCriticalWearStatus(QStringLiteral("No installed %1 parts worn at least %2%")
+        setCriticalWearStatus(QStringLiteral("No mounted %1 parts with warehouse wear at least %2%")
                                   .arg(category.trimmed())
                                   .arg(minWear));
     }
