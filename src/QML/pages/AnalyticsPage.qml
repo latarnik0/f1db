@@ -360,7 +360,7 @@ Item {
                                 Label { text: modelData.chassisCode; color: Theme.textMuted; Layout.preferredWidth: 100 }
                                 Label {
                                     text: Number(modelData.wearPercentage).toFixed(1) + "%"
-                                    color: modelData.wearPercentage >= page.minWearValue() ? Theme.accent : Theme.text
+                                    color: modelData.wearPercentage < 70 ? Theme.accent : Theme.textMuted
                                     Layout.preferredWidth: 70
                                 }
                             }
