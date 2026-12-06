@@ -42,7 +42,6 @@ bool DatabaseManager::reopen(const char* db_path)
         Logger::getInstance().log(ERROR, "DBMAN: Failed to enable foreign_keys");
     }
     ensureSchema();
-    migrateToCurrent();
     ensureIndexes();
     return true;
 }
@@ -104,35 +103,8 @@ bool DatabaseManager::tableHasColumn(const std::string& table, const std::string
     return found;
 }
 
-int DatabaseManager::currentSchemaVersion()
-{
-    sqlite3_stmt* stmt = nullptr;
-    int version = 0;
-    if(sqlite3_prepare_v2(db, "SELECT version FROM schema_version LIMIT 1;", -1, &stmt, nullptr) == SQLITE_OK)
-    {
-        if(sqlite3_step(stmt) == SQLITE_ROW)
-        {
-            version = sqlite3_column_int(stmt, 0);
-        }
-    }
-    sqlite3_finalize(stmt);
-    return version;
-}
-
-void DatabaseManager::setSchemaVersion(int version)
-{
-    execSql("DELETE FROM schema_version;");
-    execSql("INSERT INTO schema_version(version) VALUES(" + std::to_string(version) + ");");
-}
-
 void DatabaseManager::ensureSchema()
 {
-    execSql(
-        "CREATE TABLE IF NOT EXISTS schema_version ("
-        "version INTEGER NOT NULL"
-        ");"
-    );
-
     execSql(
         "CREATE TABLE IF NOT EXISTS drivers ("
         "driver_id INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -246,44 +218,6 @@ void DatabaseManager::ensureSchema()
         "value REAL NOT NULL"
         ");"
     );
-}
-
-void DatabaseManager::migrateToCurrent()
-{
-    int version = currentSchemaVersion();
-    if(version <= 0)
-    {
-        // Existing DBs created before schema_version: treat as v1 then upgrade.
-        version = 1;
-        setSchemaVersion(1);
-        Logger::getInstance().log(INFO, "DBMAN: Initialized schema_version=1");
-    }
-
-    if(version < 2)
-    {
-        Logger::getInstance().log(INFO, "DBMAN: Migrating schema to v2");
-
-        if(!tableHasColumn("vehicle_parts", "wear_percentage"))
-        {
-            execSql("ALTER TABLE vehicle_parts ADD COLUMN wear_percentage REAL NOT NULL DEFAULT 0;");
-        }
-        if(!tableHasColumn("vehicle_parts", "serial"))
-        {
-            execSql("ALTER TABLE vehicle_parts ADD COLUMN serial TEXT NOT NULL DEFAULT '';");
-        }
-
-        execSql(
-            "UPDATE vehicle_parts "
-            "SET wear_percentage = ("
-            "  SELECT pi.wear_percentage FROM parts_inventory pi WHERE pi.part_id = vehicle_parts.part_id"
-            ") "
-            "WHERE wear_percentage = 0;"
-        );
-
-        execSql("CREATE UNIQUE INDEX IF NOT EXISTS idx_sensors_name ON sensors(name);");
-        setSchemaVersion(2);
-        Logger::getInstance().log(INFO, "DBMAN: Schema migrated to v2");
-    }
 }
 
 void DatabaseManager::ensureIndexes()
