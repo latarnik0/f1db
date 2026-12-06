@@ -1,7 +1,6 @@
 #include "Models/Models.hpp"
 #include "Logger/Logger.hpp" 
 #include "DAOs/PersonnelDAO.hpp"
-#include "QueryHandler/QueryHandler.hpp"
 #include <string>
 #include <vector>
 
@@ -45,34 +44,6 @@ int PersonnelDAO::addDriver(const std::string& firstName, const std::string& las
     }
     sqlite3_finalize(stmt);
     return newId;
-}
-
-Driver PersonnelDAO::getDriverById(const int& driverId)
-{
-    const char* sql = "SELECT driver_id, first_name, last_name, experience_lvl FROM drivers WHERE driver_id = ?;";
-    sqlite3_stmt* stmt;
-    Driver d = {};
-
-    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK) 
-    {
-        sqlite3_bind_int(stmt, 1, driverId);
-
-        if(sqlite3_step(stmt) == SQLITE_ROW) 
-        {
-            d.id = sqlite3_column_int(stmt, 0);
-            d.firstName = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
-            d.lastName = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
-            d.experienceLvl = sqlite3_column_int(stmt, 3);  
-            sqlite3_finalize(stmt);
-            return d;
-        }
-    }
-    else
-    {
-        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
-    }
-    sqlite3_finalize(stmt);
-    return d;
 }
 
 std::vector<Driver> PersonnelDAO::getAllDrivers()

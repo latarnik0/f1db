@@ -65,11 +65,6 @@ bool QueryHandler::updateDriverExperience(const int& driverId, const int& newLvl
     return personnel.updateDriverExperience(driverId, newLvl);
 }
 
-Driver QueryHandler::getDriverById(const int& driverId)
-{
-    return personnel.getDriverById(driverId);
-}
-
 std::vector<Driver> QueryHandler::getAllDrivers()
 {
     return personnel.getAllDrivers();
@@ -288,11 +283,6 @@ bool QueryHandler::installPartOnVehicle(int vehicleId, int partId)
 bool QueryHandler::removePartFromVehicle(int vehicleId, int partId)
 {
     return vehicle.removePartFromVehicle(vehicleId, partId);
-}
-
-bool QueryHandler::updateInstalledPartWear(int vehicleId, int partId, double wearPercent)
-{
-    return vehicle.updateInstalledPartWear(vehicleId, partId, wearPercent);
 }
 
 std::vector<InstalledPart> QueryHandler::getVehicleWithInstalledParts(int vehicleId)
