@@ -25,7 +25,6 @@ public:
 
     // Inventory
     int addPart(const std::string& name, const std::string& category, int stockQuantity, double wearPercent);
-    bool updatePartWear(int partId, double wearPercent);
     bool updatePart(int partId, const std::string& name, const std::string& category, int stockQuantity, double wearPercent);
     bool deletePart(const int& partId);
     Part getPartById(const int& partId);

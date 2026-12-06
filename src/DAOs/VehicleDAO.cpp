@@ -355,37 +355,6 @@ bool VehicleDAO::removePartFromVehicle(int vehicleId, int partId)
     return true;
 }
 
-bool VehicleDAO::updateInstalledPartWear(int vehicleId, int partId, double wearPercent)
-{
-    if(wearPercent < 0.0 || wearPercent > 100.0)
-    {
-        Logger::getInstance().log(ERROR, "VEHICLE: wear must be 0..100");
-        return false;
-    }
-
-    const char* sql = "UPDATE vehicle_parts SET wear_percentage = ? WHERE vehicle_id = ? AND part_id = ?;";
-    sqlite3_stmt* stmt = nullptr;
-    bool result = false;
-
-    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK)
-    {
-        sqlite3_bind_double(stmt, 1, wearPercent);
-        sqlite3_bind_int(stmt, 2, vehicleId);
-        sqlite3_bind_int(stmt, 3, partId);
-        if(sqlite3_step(stmt) == SQLITE_DONE && sqlite3_changes(db) > 0)
-        {
-            result = true;
-            Logger::getInstance().log(INFO, "VEHICLE: Installed part wear updated");
-        }
-    }
-    else
-    {
-        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
-    }
-    sqlite3_finalize(stmt);
-    return result;
-}
-
 std::vector<InstalledPart> VehicleDAO::getVehicleWithInstalledParts(int vehicleId)
 {
     const char* sql =

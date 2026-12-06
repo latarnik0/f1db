@@ -22,6 +22,5 @@ public:
     SetupComparison compareRunSetups(int runIdA, int runIdB);
     bool installPartOnVehicle(int vehicleId, int partId);
     bool removePartFromVehicle(int vehicleId, int partId);
-    bool updateInstalledPartWear(int vehicleId, int partId, double wearPercent);
     std::vector<InstalledPart> getVehicleWithInstalledParts(int vehicleId);
 };

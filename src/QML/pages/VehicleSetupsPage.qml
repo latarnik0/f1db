@@ -31,6 +31,14 @@ Item {
         function onSelectedSetupChanged() { fillSetup() }
     }
 
+    Connections {
+        target: inventoryController
+        function onPartsChanged() {
+            if (appState.selectedVehicleId > 0)
+                vehicleController.loadInstalledParts(appState.selectedVehicleId)
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 16

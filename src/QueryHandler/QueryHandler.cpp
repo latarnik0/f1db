@@ -15,11 +15,6 @@ int QueryHandler::addPart(const std::string& name, const std::string& category, 
     return inventory.addPart(name, category, stockQuantity, wearPercent);
 }
 
-bool QueryHandler::updatePartWear(int partId, double wearPercent)
-{
-    return inventory.updatePartWear(partId, wearPercent);
-}
-
 bool QueryHandler::updatePart(int partId, const std::string& name, const std::string& category, int stockQuantity, double wearPercent)
 {
     return inventory.updatePart(partId, name, category, stockQuantity, wearPercent);

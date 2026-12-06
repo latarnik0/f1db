@@ -54,13 +54,6 @@ struct Part
     double wearPercent;
 };
 
-struct VehiclePart
-{
-    int vehicleId;
-    int partId;
-    std::string installedAt;
-};
-
 struct VehicleSetup
 {
     int id;
@@ -125,12 +118,6 @@ struct TelemetryRun
     double lapTimeS;
     std::string chassisCode;
     std::string driverName;
-};
-
-struct RunEngineer
-{
-    int runId;
-    int engineerId;
 };
 
 struct SensorReading

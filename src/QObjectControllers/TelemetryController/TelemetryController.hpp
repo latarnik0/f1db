@@ -50,7 +50,6 @@ public:
     Q_INVOKABLE bool exportRunToCsv(int runId, const QString& filePath);
     Q_INVOKABLE void loadRunDetails(int runId);
     Q_INVOKABLE void loadEngineersForRun(int runId);
-    Q_INVOKABLE void loadRunTelemetry(int runId, int sensorId);
     Q_INVOKABLE QVariantList fetchRunTelemetry(int runId, int sensorId);
     Q_INVOKABLE void loadSensorStatistics(int runId, int sensorId);
     Q_INVOKABLE void queryTrackPerformance(const QString& trackName, double maxLapTime);

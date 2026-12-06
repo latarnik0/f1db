@@ -40,7 +40,7 @@ bool PersonnelController::addDriver(const QString& firstName, const QString& las
 
     if(experienceLvl < 1 || experienceLvl > 5)
     {
-        setStatusMessage(QStringLiteral("Experience must be from 1 to 5. 5 is the most experienced."));
+        setStatusMessage(QStringLiteral("Experience must be from 1 to 5."));
         return false;
     }
 

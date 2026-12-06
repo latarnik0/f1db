@@ -39,8 +39,7 @@ void Logger::log(LogLevel level, const std::string& message)
     if (logFile.is_open())
     {
         logFile << logEntry.str();
-        logFile
-        .flush(); // Ensure immediate write to file
+        logFile.flush(); // Ensure immediate write to file
     }
 }
 

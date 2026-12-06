@@ -79,30 +79,6 @@ bool DatabaseManager::execSql(const std::string& sql)
     return true;
 }
 
-bool DatabaseManager::tableHasColumn(const std::string& table, const std::string& column)
-{
-    const std::string sql = "PRAGMA table_info(" + table + ");";
-    sqlite3_stmt* stmt = nullptr;
-    bool found = false;
-
-    if(sqlite3_prepare_v2(db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK)
-    {
-        return false;
-    }
-
-    while(sqlite3_step(stmt) == SQLITE_ROW)
-    {
-        const unsigned char* name = sqlite3_column_text(stmt, 1);
-        if(name && column == reinterpret_cast<const char*>(name))
-        {
-            found = true;
-            break;
-        }
-    }
-    sqlite3_finalize(stmt);
-    return found;
-}
-
 void DatabaseManager::ensureSchema()
 {
     execSql(

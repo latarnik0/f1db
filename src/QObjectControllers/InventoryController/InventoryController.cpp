@@ -70,31 +70,6 @@ bool InventoryController::addPart(const QString& name, const QString& category, 
     return true;
 }
 
-bool InventoryController::updatePartWear(int partId, double wearPercent)
-{
-    const QString partName = nameOr(nameForId(m_parts, partId), QStringLiteral("that part"));
-    if(partId <= 0)
-    {
-        setStatusMessage(QStringLiteral("Select a part"));
-        return false;
-    }
-
-    if(wearPercent < 0.0 || wearPercent > 100.0)
-    {
-        setStatusMessage(QStringLiteral("Wear must be 0..100"));
-        return false;
-    }
-
-    if(!m_queryHandler.updatePartWear(partId, wearPercent))
-    {
-        setStatusMessage(QStringLiteral("Could not update wear for %1").arg(partName));
-        return false;
-    }
-    refresh();
-    setStatusMessage(QStringLiteral("Updated wear for %1").arg(partName));
-    return true;
-}
-
 bool InventoryController::updatePart(int partId, const QString& name, const QString& category, int stockQuantity, double wearPercent)
 {
     const QString partName = nameOr(name.trimmed(), nameOr(nameForId(m_parts, partId), QStringLiteral("that part")));
@@ -152,6 +127,20 @@ void InventoryController::filterByCategory(const QString& category)
     setParts(m_queryHandler.getPartByCategory(category.trimmed().toStdString()));
     setStatusMessage(QStringLiteral("Category %1: %2 in the warehouse")
                          .arg(category.trimmed())
+                         .arg(m_parts.size()));
+}
+
+void InventoryController::filterByName(const QString& name)
+{
+    if(name.trimmed().isEmpty())
+    {
+        refresh();
+        setStatusMessage(QStringLiteral("Showing the whole warehouse"));
+        return;
+    }
+    setParts(m_queryHandler.getPartByPartName(name.trimmed().toStdString()));
+    setStatusMessage(QStringLiteral("Name %1: %2 in the warehouse")
+                         .arg(name.trimmed())
                          .arg(m_parts.size()));
 }
 

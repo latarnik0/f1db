@@ -478,15 +478,6 @@ void TelemetryController::loadEngineersForRun(int runId)
     setRunEngineers(m_queryHandler.getEngineersForRun(runId));
 }
 
-void TelemetryController::loadRunTelemetry(int runId, int sensorId)
-{
-    setTelemetryReadings(m_queryHandler.getRunTelemetry(runId, sensorId));
-    const QString sensorName = nameOr(nameForId(m_sensors, sensorId), QStringLiteral("that sensor"));
-    setStatusMessage(QStringLiteral("Loaded %1 samples for %2")
-                         .arg(m_telemetryReadings.size())
-                         .arg(sensorName));
-}
-
 QVariantList TelemetryController::fetchRunTelemetry(int runId, int sensorId)
 {
     QVariantList result;

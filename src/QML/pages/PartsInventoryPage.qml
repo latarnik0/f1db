@@ -75,6 +75,17 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Field {
+                id: nameFilterField
+                placeholderText: "Name, e.g. Front wing"
+                Layout.preferredWidth: 180
+                onEditingFinished: inventoryController.filterByName(text)
+            }
+            AccentButton {
+                text: "Find"
+                primary: false
+                onClicked: inventoryController.filterByName(nameFilterField.text)
+            }
+            Field {
                 id: filterField
                 placeholderText: "Category, e.g. AERO"
                 Layout.preferredWidth: 180
@@ -89,6 +100,7 @@ Item {
                 text: "Clear"
                 primary: false
                 onClicked: {
+                    nameFilterField.clear()
                     filterField.clear()
                     inventoryController.refresh()
                 }
