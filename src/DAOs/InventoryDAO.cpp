@@ -34,6 +34,10 @@ int InventoryDAO::addPart(const std::string& name, const std::string& category, 
             newId = sqlite3_last_insert_rowid(db);
             Logger::getInstance().log(INFO, "INVENTORY: Entry added");
         }
+        else
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+        }
     }
     else
     {
@@ -88,6 +92,7 @@ bool InventoryDAO::updatePart(int partId, const std::string& name, const std::st
     }
     if(sqlite3_changes(db) <= 0)
     {
+        Logger::getInstance().log(ERROR, "INVENTORY: Part not found");
         sqlite3_finalize(partStmt);
         sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
         return false;
@@ -129,15 +134,30 @@ bool InventoryDAO::deletePart(const int& partId)
 {
     sqlite3_stmt* countStmt = nullptr;
     int installCount = 0;
+    bool countOk = false;
     if(sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM vehicle_parts WHERE part_id = ?;", -1, &countStmt, nullptr) == SQLITE_OK)
     {
         sqlite3_bind_int(countStmt, 1, partId);
         if(sqlite3_step(countStmt) == SQLITE_ROW)
         {
             installCount = sqlite3_column_int(countStmt, 0);
+            countOk = true;
+        }
+        else
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
         }
     }
+    else
+    {
+        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+    }
     sqlite3_finalize(countStmt);
+
+    if(!countOk)
+    {
+        return false;
+    }
 
     if(installCount > 0)
     {

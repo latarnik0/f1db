@@ -114,15 +114,30 @@ bool PersonnelDAO::deleteDriver(const int& driverId)
 {
     sqlite3_stmt* countStmt = nullptr;
     int runCount = 0;
+    bool countOk = false;
     if(sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM telemetry_runs WHERE driver_id = ?;", -1, &countStmt, nullptr) == SQLITE_OK)
     {
         sqlite3_bind_int(countStmt, 1, driverId);
         if(sqlite3_step(countStmt) == SQLITE_ROW)
         {
             runCount = sqlite3_column_int(countStmt, 0);
+            countOk = true;
+        }
+        else
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
         }
     }
+    else
+    {
+        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+    }
     sqlite3_finalize(countStmt);
+
+    if(!countOk)
+    {
+        return false;
+    }
 
     if(runCount > 0)
     {
@@ -232,6 +247,10 @@ int PersonnelDAO::addEngineer(const std::string& firstName, const std::string& l
         {
             newId = sqlite3_last_insert_rowid(db);
             Logger::getInstance().log(INFO, "PERSONNEL: Engineer added");
+        }
+        else
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
         }
     }
     else
