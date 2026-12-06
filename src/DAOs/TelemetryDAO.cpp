@@ -35,7 +35,12 @@ int TelemetryDAO::addSensor(const std::string& name, const std::string& unit)
 
 bool TelemetryDAO::deleteSensor(int sensorId)
 {
-    if(countReadingsForSensor(sensorId) > 0)
+    const int readingCount = countReadingsForSensor(sensorId);
+    if(readingCount < 0)
+    {
+        return false;
+    }
+    if(readingCount > 0)
     {
         Logger::getInstance().log(ERROR, "TELEMETRY: Cannot delete sensor with existing readings");
         return false;
@@ -71,14 +76,20 @@ int TelemetryDAO::countReadingsForSensor(int sensorId)
     const char* sql = "SELECT COUNT(*) FROM sensor_readings WHERE sensor_id = ?;";
     sqlite3_stmt* stmt = nullptr;
     int count = 0;
-    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK)
+    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK)
     {
-        sqlite3_bind_int(stmt, 1, sensorId);
-        if(sqlite3_step(stmt) == SQLITE_ROW)
-        {
-            count = sqlite3_column_int(stmt, 0);
-        }
+        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+        sqlite3_finalize(stmt);
+        return -1;
     }
+    sqlite3_bind_int(stmt, 1, sensorId);
+    if(sqlite3_step(stmt) != SQLITE_ROW)
+    {
+        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+        sqlite3_finalize(stmt);
+        return -1;
+    }
+    count = sqlite3_column_int(stmt, 0);
     sqlite3_finalize(stmt);
     return count;
 }
@@ -88,13 +99,16 @@ int TelemetryDAO::findSensorIdByName(const std::string& name)
     const char* sql = "SELECT sensor_id FROM sensors WHERE name = ? LIMIT 1;";
     sqlite3_stmt* stmt = nullptr;
     int id = -1;
-    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK)
+    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK)
     {
-        sqlite3_bind_text(stmt, 1, name.c_str(), -1, SQLITE_TRANSIENT);
-        if(sqlite3_step(stmt) == SQLITE_ROW)
-        {
-            id = sqlite3_column_int(stmt, 0);
-        }
+        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+        sqlite3_finalize(stmt);
+        return -1;
+    }
+    sqlite3_bind_text(stmt, 1, name.c_str(), -1, SQLITE_TRANSIENT);
+    if(sqlite3_step(stmt) == SQLITE_ROW)
+    {
+        id = sqlite3_column_int(stmt, 0);
     }
     sqlite3_finalize(stmt);
     return id;
@@ -281,7 +295,11 @@ bool TelemetryDAO::setRunSectors(int runId, double sector1S, double sector2S, do
         sqlite3_bind_double(stmt, 4, lapTimeS);
         sqlite3_bind_int(stmt, 5, runId);
 
-        if(sqlite3_step(stmt) == SQLITE_DONE && sqlite3_changes(db) > 0)
+        if(sqlite3_step(stmt) != SQLITE_DONE)
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+        }
+        else if(sqlite3_changes(db) > 0)
         {
             result = true;
             Logger::getInstance().log(INFO, "TELEMETRY: Run sectors updated");
@@ -334,7 +352,11 @@ bool TelemetryDAO::unassignEngineerFromRun(int runId, int engineerId)
     {
         sqlite3_bind_int(stmt, 1, runId);
         sqlite3_bind_int(stmt, 2, engineerId);
-        if(sqlite3_step(stmt) == SQLITE_DONE && sqlite3_changes(db) > 0)
+        if(sqlite3_step(stmt) != SQLITE_DONE)
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+        }
+        else if(sqlite3_changes(db) > 0)
         {
             result = true;
             Logger::getInstance().log(INFO, "TELEMETRY: Engineer unassigned from run");

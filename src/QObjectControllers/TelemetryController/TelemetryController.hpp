@@ -13,7 +13,6 @@ class TelemetryController : public QObject
     Q_PROPERTY(QVariantList runs READ runs NOTIFY runsChanged)
     Q_PROPERTY(QVariantMap selectedRunDetails READ selectedRunDetails NOTIFY selectedRunDetailsChanged)
     Q_PROPERTY(QVariantList runEngineers READ runEngineers NOTIFY runEngineersChanged)
-    Q_PROPERTY(QVariantList telemetryReadings READ telemetryReadings NOTIFY telemetryReadingsChanged)
     Q_PROPERTY(QVariantMap sensorStatistics READ sensorStatistics NOTIFY sensorStatisticsChanged)
     Q_PROPERTY(QVariantList trackPerformanceResults READ trackPerformanceResults NOTIFY trackPerformanceResultsChanged)
     Q_PROPERTY(QVariantMap sensorWindowStats READ sensorWindowStats NOTIFY sensorWindowStatsChanged)
@@ -28,7 +27,6 @@ public:
     QVariantList runs() const;
     QVariantMap selectedRunDetails() const;
     QVariantList runEngineers() const;
-    QVariantList telemetryReadings() const;
     QVariantMap sensorStatistics() const;
     QVariantList trackPerformanceResults() const;
     QVariantMap sensorWindowStats() const;
@@ -50,7 +48,6 @@ public:
     Q_INVOKABLE bool exportRunToCsv(int runId, const QString& filePath);
     Q_INVOKABLE void loadRunDetails(int runId);
     Q_INVOKABLE void loadEngineersForRun(int runId);
-    Q_INVOKABLE void loadRunTelemetry(int runId, int sensorId);
     Q_INVOKABLE QVariantList fetchRunTelemetry(int runId, int sensorId);
     Q_INVOKABLE void loadSensorStatistics(int runId, int sensorId);
     Q_INVOKABLE void queryTrackPerformance(const QString& trackName, double maxLapTime);
@@ -61,7 +58,6 @@ signals:
     void runsChanged();
     void selectedRunDetailsChanged();
     void runEngineersChanged();
-    void telemetryReadingsChanged();
     void sensorStatisticsChanged();
     void trackPerformanceResultsChanged();
     void sensorWindowStatsChanged();
@@ -77,7 +73,6 @@ private:
     void setRuns(const std::vector<TelemetryRun>& runs);
     void setSelectedRunDetails(const QVariantMap& details);
     void setRunEngineers(const std::vector<Engineer>& engineers);
-    void setTelemetryReadings(const std::vector<SensorReading>& readings);
     void setSensorStatistics(const QVariantMap& statistics);
     void setTrackPerformanceResults(const std::vector<TrackPerformanceRow>& rows);
     void setSensorWindowStats(const QVariantMap& stats);
@@ -86,7 +81,6 @@ private:
     QVariantList m_sensors;
     QVariantList m_runs;
     QVariantList m_runEngineers;
-    QVariantList m_telemetryReadings;
     QVariantList m_trackPerformanceResults;
     QVariantMap m_selectedRunDetails;
     QVariantMap m_sensorStatistics;

@@ -34,7 +34,6 @@ public:
     Q_INVOKABLE void compareSetups(int runIdA, int runIdB);
     Q_INVOKABLE bool installPart(int vehicleId, int partId);
     Q_INVOKABLE bool removePart(int vehicleId, int partId);
-    Q_INVOKABLE bool updateInstalledPartWear(int vehicleId, int partId, double wearPercent);
     Q_INVOKABLE void loadInstalledParts(int vehicleId);
 
 signals:

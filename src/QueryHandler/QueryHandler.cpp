@@ -15,11 +15,6 @@ int QueryHandler::addPart(const std::string& name, const std::string& category, 
     return inventory.addPart(name, category, stockQuantity, wearPercent);
 }
 
-bool QueryHandler::updatePartWear(int partId, double wearPercent)
-{
-    return inventory.updatePartWear(partId, wearPercent);
-}
-
 bool QueryHandler::updatePart(int partId, const std::string& name, const std::string& category, int stockQuantity, double wearPercent)
 {
     return inventory.updatePart(partId, name, category, stockQuantity, wearPercent);
@@ -68,11 +63,6 @@ bool QueryHandler::deleteDriver(const int& driverId)
 bool QueryHandler::updateDriverExperience(const int& driverId, const int& newLvl)
 {
     return personnel.updateDriverExperience(driverId, newLvl);
-}
-
-Driver QueryHandler::getDriverById(const int& driverId)
-{
-    return personnel.getDriverById(driverId);
 }
 
 std::vector<Driver> QueryHandler::getAllDrivers()
@@ -293,11 +283,6 @@ bool QueryHandler::installPartOnVehicle(int vehicleId, int partId)
 bool QueryHandler::removePartFromVehicle(int vehicleId, int partId)
 {
     return vehicle.removePartFromVehicle(vehicleId, partId);
-}
-
-bool QueryHandler::updateInstalledPartWear(int vehicleId, int partId, double wearPercent)
-{
-    return vehicle.updateInstalledPartWear(vehicleId, partId, wearPercent);
 }
 
 std::vector<InstalledPart> QueryHandler::getVehicleWithInstalledParts(int vehicleId)

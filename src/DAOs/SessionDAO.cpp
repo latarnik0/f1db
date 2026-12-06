@@ -1,6 +1,5 @@
 #include "Logger/Logger.hpp"
 #include "DAOs/SessionDAO.hpp"
-#include "QueryHandler/QueryHandler.hpp"
 
 SessionDAO::SessionDAO(sqlite3* db_connection) : db(db_connection) {}
 SessionDAO::~SessionDAO() {}
@@ -20,6 +19,10 @@ int SessionDAO::addTrack(const std::string& name, const std::string& location)
         {
             newId = sqlite3_last_insert_rowid(db);
             Logger::getInstance().log(INFO, "SESSION: Track added");
+        }
+        else
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
         }
     }
     else 
@@ -60,15 +63,30 @@ bool SessionDAO::deleteTrack(int trackId)
 {
     sqlite3_stmt* countStmt = nullptr;
     int sessionCount = 0;
+    bool countOk = false;
     if(sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM race_sessions WHERE track_id = ?;", -1, &countStmt, nullptr) == SQLITE_OK)
     {
         sqlite3_bind_int(countStmt, 1, trackId);
         if(sqlite3_step(countStmt) == SQLITE_ROW)
         {
             sessionCount = sqlite3_column_int(countStmt, 0);
+            countOk = true;
+        }
+        else
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
         }
     }
+    else
+    {
+        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+    }
     sqlite3_finalize(countStmt);
+
+    if(!countOk)
+    {
+        return false;
+    }
 
     if(sessionCount > 0)
     {
@@ -121,6 +139,10 @@ int SessionDAO::startSession(int trackId, const std::string& sessionType, const 
         {
             newId = sqlite3_last_insert_rowid(db);
             Logger::getInstance().log(INFO, "SESSION: New session added");
+        }
+        else
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
         }
     }
     else

@@ -33,11 +33,6 @@ QVariantList TelemetryController::runEngineers() const
     return m_runEngineers;
 }
 
-QVariantList TelemetryController::telemetryReadings() const
-{
-    return m_telemetryReadings;
-}
-
 QVariantMap TelemetryController::sensorStatistics() const
 {
     return m_sensorStatistics;
@@ -161,7 +156,6 @@ bool TelemetryController::removeRun(int runId)
     {
         setSelectedRunDetails({});
         setRunEngineers({});
-        setTelemetryReadings({});
         setSensorStatistics({});
         setSensorWindowStats({});
     }
@@ -195,6 +189,7 @@ bool TelemetryController::setRunSectors(int runId, double sector1S, double secto
     {
         loadRunDetails(runId);
     }
+    setRuns(m_queryHandler.getAllRuns());
     setStatusMessage(QStringLiteral("Saved sector times and lap"));
     return true;
 }
@@ -478,15 +473,6 @@ void TelemetryController::loadEngineersForRun(int runId)
     setRunEngineers(m_queryHandler.getEngineersForRun(runId));
 }
 
-void TelemetryController::loadRunTelemetry(int runId, int sensorId)
-{
-    setTelemetryReadings(m_queryHandler.getRunTelemetry(runId, sensorId));
-    const QString sensorName = nameOr(nameForId(m_sensors, sensorId), QStringLiteral("that sensor"));
-    setStatusMessage(QStringLiteral("Loaded %1 samples for %2")
-                         .arg(m_telemetryReadings.size())
-                         .arg(sensorName));
-}
-
 QVariantList TelemetryController::fetchRunTelemetry(int runId, int sensorId)
 {
     QVariantList result;
@@ -702,24 +688,6 @@ void TelemetryController::setRunEngineers(const std::vector<Engineer>& engineers
         });
     }
     emit runEngineersChanged();
-}
-
-void TelemetryController::setTelemetryReadings(const std::vector<SensorReading>& readings)
-{
-    m_telemetryReadings.clear();
-    m_telemetryReadings.reserve(static_cast<int>(readings.size()));
-
-    for(const SensorReading& reading : readings)
-    {
-        m_telemetryReadings.append(QVariantMap{
-            {QStringLiteral("readingId"), reading.readingId},
-            {QStringLiteral("runId"), reading.runId},
-            {QStringLiteral("sensorId"), reading.sensorId},
-            {QStringLiteral("timestamp"), reading.timestamp},
-            {QStringLiteral("value"), reading.value},
-        });
-    }
-    emit telemetryReadingsChanged();
 }
 
 void TelemetryController::setSensorStatistics(const QVariantMap& statistics)

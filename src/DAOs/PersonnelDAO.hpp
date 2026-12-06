@@ -16,7 +16,6 @@ public:
     // Drivers
     int addDriver(const std::string& firstName, const std::string& lastName, const int& experienceLvl);
     bool deleteDriver(const int& driverId);
-    Driver getDriverById(const int& driverId);
     std::vector<Driver> getAllDrivers();
     std::vector<Driver> getDriverByLastName(const std::string& lastName);
     std::vector<Driver> getDriverByExpLvl(const int& experienceLvl);

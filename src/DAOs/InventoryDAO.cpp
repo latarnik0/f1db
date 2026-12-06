@@ -34,38 +34,9 @@ int InventoryDAO::addPart(const std::string& name, const std::string& category, 
             newId = sqlite3_last_insert_rowid(db);
             Logger::getInstance().log(INFO, "INVENTORY: Entry added");
         }
-    }
-    else
-    {
-        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
-    }
-    sqlite3_finalize(stmt);
-    return newId;
-}
-
-bool InventoryDAO::updatePartWear(int partId, double wearPercent)
-{
-    if(wearPercent < 0.0 || wearPercent > 100.0)
-    {
-        Logger::getInstance().log(ERROR, "INVENTORY: wear_percent must be 0..100");
-        return false;
-    }
-
-    const char* sql = "UPDATE parts_inventory SET wear_percentage = ? WHERE part_id = ?;";
-    sqlite3_stmt* stmt;
-    bool result = false;
-
-    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK)
-    {
-        sqlite3_bind_double(stmt, 1, wearPercent);
-        sqlite3_bind_int(stmt, 2, partId);
-        if(sqlite3_step(stmt) == SQLITE_DONE)
+        else
         {
-            if(sqlite3_changes(db) > 0)
-            {
-                result = true;
-                Logger::getInstance().log(INFO, "INVENTORY: Wear updated");
-            }
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
         }
     }
     else
@@ -73,7 +44,7 @@ bool InventoryDAO::updatePartWear(int partId, double wearPercent)
         Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
     }
     sqlite3_finalize(stmt);
-    return result;
+    return newId;
 }
 
 bool InventoryDAO::updatePart(int partId, const std::string& name, const std::string& category, int stockQuantity, double wearPercent)
@@ -89,46 +60,104 @@ bool InventoryDAO::updatePart(int partId, const std::string& name, const std::st
         return false;
     }
 
-    const char* sql =
+    char* err = nullptr;
+    if(sqlite3_exec(db, "BEGIN IMMEDIATE;", nullptr, nullptr, &err) != SQLITE_OK)
+    {
+        Logger::getInstance().log(ERROR, err ? err : "BEGIN failed");
+        sqlite3_free(err);
+        return false;
+    }
+
+    const char* partSql =
         "UPDATE parts_inventory SET name = ?, category = ?, stock_quantity = ?, wear_percentage = ? "
         "WHERE part_id = ?;";
-    sqlite3_stmt* stmt = nullptr;
-    bool result = false;
-
-    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK)
-    {
-        sqlite3_bind_text(stmt, 1, name.c_str(), -1, SQLITE_TRANSIENT);
-        sqlite3_bind_text(stmt, 2, category.c_str(), -1, SQLITE_TRANSIENT);
-        sqlite3_bind_int(stmt, 3, stockQuantity);
-        sqlite3_bind_double(stmt, 4, wearPercent);
-        sqlite3_bind_int(stmt, 5, partId);
-        if(sqlite3_step(stmt) == SQLITE_DONE && sqlite3_changes(db) > 0)
-        {
-            result = true;
-            Logger::getInstance().log(INFO, "INVENTORY: Part updated");
-        }
-    }
-    else
+    sqlite3_stmt* partStmt = nullptr;
+    if(sqlite3_prepare_v2(db, partSql, -1, &partStmt, nullptr) != SQLITE_OK)
     {
         Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
     }
-    sqlite3_finalize(stmt);
-    return result;
+    sqlite3_bind_text(partStmt, 1, name.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(partStmt, 2, category.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(partStmt, 3, stockQuantity);
+    sqlite3_bind_double(partStmt, 4, wearPercent);
+    sqlite3_bind_int(partStmt, 5, partId);
+    if(sqlite3_step(partStmt) != SQLITE_DONE)
+    {
+        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+        sqlite3_finalize(partStmt);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+    if(sqlite3_changes(db) <= 0)
+    {
+        Logger::getInstance().log(ERROR, "INVENTORY: Part not found");
+        sqlite3_finalize(partStmt);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+    sqlite3_finalize(partStmt);
+
+    const char* installedSql = "UPDATE vehicle_parts SET wear_percentage = ? WHERE part_id = ?;";
+    sqlite3_stmt* installedStmt = nullptr;
+    if(sqlite3_prepare_v2(db, installedSql, -1, &installedStmt, nullptr) != SQLITE_OK)
+    {
+        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+    sqlite3_bind_double(installedStmt, 1, wearPercent);
+    sqlite3_bind_int(installedStmt, 2, partId);
+    if(sqlite3_step(installedStmt) != SQLITE_DONE)
+    {
+        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+        sqlite3_finalize(installedStmt);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+    sqlite3_finalize(installedStmt);
+
+    if(sqlite3_exec(db, "COMMIT;", nullptr, nullptr, &err) != SQLITE_OK)
+    {
+        Logger::getInstance().log(ERROR, err ? err : "COMMIT failed");
+        sqlite3_free(err);
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    }
+
+    Logger::getInstance().log(INFO, "INVENTORY: Part updated, installed wear synced by part_id");
+    return true;
 }
 
 bool InventoryDAO::deletePart(const int& partId)
 {
     sqlite3_stmt* countStmt = nullptr;
     int installCount = 0;
+    bool countOk = false;
     if(sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM vehicle_parts WHERE part_id = ?;", -1, &countStmt, nullptr) == SQLITE_OK)
     {
         sqlite3_bind_int(countStmt, 1, partId);
         if(sqlite3_step(countStmt) == SQLITE_ROW)
         {
             installCount = sqlite3_column_int(countStmt, 0);
+            countOk = true;
+        }
+        else
+        {
+            Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
         }
     }
+    else
+    {
+        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+    }
     sqlite3_finalize(countStmt);
+
+    if(!countOk)
+    {
+        return false;
+    }
 
     if(installCount > 0)
     {

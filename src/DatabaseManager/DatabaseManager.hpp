@@ -11,7 +11,6 @@ private:
     void ensureSchema();
     void ensureIndexes();
     bool execSql(const std::string& sql);
-    bool tableHasColumn(const std::string& table, const std::string& column);
 
 public:
     DatabaseManager(const char* db_path);

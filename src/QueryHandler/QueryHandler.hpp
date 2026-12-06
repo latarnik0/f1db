@@ -1,6 +1,5 @@
 #pragma once
 #include "Models/Models.hpp"
-#include "Logger/Logger.hpp"
 #include "DAOs/InventoryDAO.hpp"
 #include "DAOs/PersonnelDAO.hpp"
 #include "DAOs/SessionDAO.hpp"
@@ -25,7 +24,6 @@ public:
 
     // Inventory
     int addPart(const std::string& name, const std::string& category, int stockQuantity, double wearPercent);
-    bool updatePartWear(int partId, double wearPercent);
     bool updatePart(int partId, const std::string& name, const std::string& category, int stockQuantity, double wearPercent);
     bool deletePart(const int& partId);
     Part getPartById(const int& partId);
@@ -37,7 +35,6 @@ public:
     // Personnel
     int addDriver(const std::string& firstName, const std::string& lastName, const int& experienceLvl);
     bool deleteDriver(const int& driverId);
-    Driver getDriverById(const int& driverId);
     std::vector<Driver> getAllDrivers();
     std::vector<Driver> getDriverByLastName(const std::string& lastName);
     std::vector<Driver> getDriverByExpLvl(const int& experienceLvl);
@@ -89,6 +86,5 @@ public:
     SetupComparison compareRunSetups(int runIdA, int runIdB);
     bool installPartOnVehicle(int vehicleId, int partId);
     bool removePartFromVehicle(int vehicleId, int partId);
-    bool updateInstalledPartWear(int vehicleId, int partId, double wearPercent);
     std::vector<InstalledPart> getVehicleWithInstalledParts(int vehicleId);
 };

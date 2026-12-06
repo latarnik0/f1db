@@ -230,28 +230,6 @@ bool VehicleController::removePart(int vehicleId, int partId)
     return true;
 }
 
-bool VehicleController::updateInstalledPartWear(int vehicleId, int partId, double wearPercent)
-{
-    if(vehicleId <= 0 || partId <= 0)
-    {
-        setStatusMessage(QStringLiteral("Select a car and a part"));
-        return false;
-    }
-    if(wearPercent < 0.0 || wearPercent > 100.0)
-    {
-        setStatusMessage(QStringLiteral("Wear must be 0..100"));
-        return false;
-    }
-    if(!m_queryHandler.updateInstalledPartWear(vehicleId, partId, wearPercent))
-    {
-        setStatusMessage(QStringLiteral("Failed to update installed wear"));
-        return false;
-    }
-    loadInstalledParts(vehicleId);
-    setStatusMessage(QStringLiteral("Updated wear on the installed part"));
-    return true;
-}
-
 void VehicleController::loadInstalledParts(int vehicleId)
 {
     setInstalledParts(m_queryHandler.getVehicleWithInstalledParts(vehicleId));

@@ -10,14 +10,20 @@ int VehicleDAO::countRunsForVehicle(int vehicleId)
     const char* sql = "SELECT COUNT(*) FROM telemetry_runs WHERE vehicle_id = ?;";
     sqlite3_stmt* stmt = nullptr;
     int count = 0;
-    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK)
+    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK)
     {
-        sqlite3_bind_int(stmt, 1, vehicleId);
-        if(sqlite3_step(stmt) == SQLITE_ROW)
-        {
-            count = sqlite3_column_int(stmt, 0);
-        }
+        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+        sqlite3_finalize(stmt);
+        return -1;
     }
+    sqlite3_bind_int(stmt, 1, vehicleId);
+    if(sqlite3_step(stmt) != SQLITE_ROW)
+    {
+        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
+        sqlite3_finalize(stmt);
+        return -1;
+    }
+    count = sqlite3_column_int(stmt, 0);
     sqlite3_finalize(stmt);
     return count;
 }
@@ -53,6 +59,10 @@ int VehicleDAO::addVehicle(const std::string& chassisCode)
 bool VehicleDAO::deleteVehicle(int vehicleId)
 {
     const int runCount = countRunsForVehicle(vehicleId);
+    if(runCount < 0)
+    {
+        return false;
+    }
     if(runCount > 0)
     {
         Logger::getInstance().log(ERROR, "VEHICLE: Cannot delete vehicle with existing runs — delete runs first");
@@ -353,37 +363,6 @@ bool VehicleDAO::removePartFromVehicle(int vehicleId, int partId)
 
     Logger::getInstance().log(INFO, "VEHICLE: Part removed (stock restored)");
     return true;
-}
-
-bool VehicleDAO::updateInstalledPartWear(int vehicleId, int partId, double wearPercent)
-{
-    if(wearPercent < 0.0 || wearPercent > 100.0)
-    {
-        Logger::getInstance().log(ERROR, "VEHICLE: wear must be 0..100");
-        return false;
-    }
-
-    const char* sql = "UPDATE vehicle_parts SET wear_percentage = ? WHERE vehicle_id = ? AND part_id = ?;";
-    sqlite3_stmt* stmt = nullptr;
-    bool result = false;
-
-    if(sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) == SQLITE_OK)
-    {
-        sqlite3_bind_double(stmt, 1, wearPercent);
-        sqlite3_bind_int(stmt, 2, vehicleId);
-        sqlite3_bind_int(stmt, 3, partId);
-        if(sqlite3_step(stmt) == SQLITE_DONE && sqlite3_changes(db) > 0)
-        {
-            result = true;
-            Logger::getInstance().log(INFO, "VEHICLE: Installed part wear updated");
-        }
-    }
-    else
-    {
-        Logger::getInstance().log(ERROR, sqlite3_errmsg(db));
-    }
-    sqlite3_finalize(stmt);
-    return result;
 }
 
 std::vector<InstalledPart> VehicleDAO::getVehicleWithInstalledParts(int vehicleId)
