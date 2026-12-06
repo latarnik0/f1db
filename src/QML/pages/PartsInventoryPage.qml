@@ -158,7 +158,7 @@ Item {
                         Label { text: modelData.name; color: Theme.text; Layout.fillWidth: true }
                         Label { text: modelData.category; color: Theme.textMuted; Layout.preferredWidth: 120 }
                         Label { text: "×" + modelData.stockQuantity; color: Theme.textMuted; Layout.preferredWidth: 48 }
-                        Label { text: modelData.wearPercent + "%"; color: Theme.accent; Layout.preferredWidth: 56 }
+                        Label { text: modelData.wearPercent + "%"; color: modelData.wearPercent < 70 ? Theme.accent : Theme.textMuted; Layout.preferredWidth: 56 }
                         AccentButton {
                             text: "Delete"
                             primary: false

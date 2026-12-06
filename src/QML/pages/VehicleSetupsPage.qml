@@ -239,7 +239,7 @@ Item {
                                 spacing: 8
                                 Label { text: modelData.name; color: Theme.text; Layout.fillWidth: true }
                                 Label { text: modelData.category; color: Theme.textMuted; Layout.preferredWidth: 90 }
-                                Label { text: modelData.wearPercent + "%"; color: Theme.accent; Layout.preferredWidth: 48 }
+                                Label { text: modelData.wearPercent + "%"; color: modelData.wearPercent < 70 ? Theme.accent : Theme.textMuted; Layout.preferredWidth: 48 }
                                 AccentButton {
                                     text: "Remove"
                                     primary: false
