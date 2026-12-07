@@ -12,6 +12,17 @@ find_package(Qt6 REQUIRED COMPONENTS Quick Charts Widgets)
 
 qt_standard_project_setup(REQUIRES 6.5)
 
+include(FetchContent)
+FetchContent_Declare(
+  googletest
+  URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
+enable_testing()
+
 set(F1DB_CORE_SOURCES
     src/Logger/Logger.cpp
     src/DatabaseManager/DatabaseManager.cpp
@@ -24,9 +35,20 @@ set(F1DB_CORE_SOURCES
     src/Mocks/MockReadings.cpp
 )
 
+add_library(f1db_core STATIC ${F1DB_CORE_SOURCES})
+target_include_directories(f1db_core PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/DatabaseManager
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Mocks
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/DAOs
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/QueryHandler
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Logger
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Models
+)
+target_link_libraries(f1db_core PUBLIC sqlite3)
+
 qt_add_executable(f1db
     src/main.cpp
-    ${F1DB_CORE_SOURCES}
     src/QObjectControllers/AppState/AppState.cpp
     src/QObjectControllers/InventoryController/InventoryController.cpp
     src/QObjectControllers/PersonnelController/PersonnelController.cpp
@@ -81,8 +103,13 @@ target_include_directories(f1db PRIVATE
 )
 
 target_link_libraries(f1db PRIVATE
+    f1db_core
     Qt6::Quick
     Qt6::Charts
     Qt6::Widgets
-    sqlite3
 )
+
+add_executable(f1db_unit_tests tests/unit/DatabaseManagerUT.cpp)
+target_link_libraries(f1db_unit_tests PRIVATE f1db_core GTest::gtest_main)
+include(GoogleTest)
+gtest_discover_tests(f1db_unit_tests)
