@@ -4,6 +4,12 @@ Desktop app for a Formula 1 team garage: tracks and race sessions, drivers and e
 
 A run is one outing inside a session: one driver, one car, three sector times, and a lap time. Wing angles, brake bias, and suspension stiffness belong to that run, not to the car. Sensor traces, analytics, CSV import, and CSV export all use the run selected in the top bar.
 
+
+**C++ BACKEND IMPLEMENTED WITHOUT AI-GENERATED CODE**
+
+
+**UI FRONTEND IMPLEMENTED WITH HELP OF AI**
+
 ## Features
 
 The sidebar is grouped the same way the screens are used.
